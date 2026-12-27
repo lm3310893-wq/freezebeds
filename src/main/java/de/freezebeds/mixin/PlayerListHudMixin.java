@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class PlayerListHudMixin {
     @Inject(method = "getPlayerName", at = @At("RETURN"), cancellable = true)
     private void freezebeds$snowflake(PlayerListEntry entry, CallbackInfoReturnable<Text> cir) {
-        if (Presence.isUser(entry.getProfile().getId())) {
+        if (Presence.isUser(entry.getProfile().id())) {
             cir.setReturnValue(Text.literal("§b❄ §r").append(cir.getReturnValue()));
         }
     }

@@ -1,7 +1,6 @@
-# ❄ Freeze Beds (Fabric, Minecraft 1.21.1)
+# ❄ Freeze Beds (Fabric, Minecraft 1.21.11)
 
-**Stand:** Der Code wurde noch nicht kompiliert und nicht im Spiel getestet.
-Wenn der Bau oder der Start einen Fehler zeigt, schick die Fehlermeldung zurück.
+**Stand:** Noch nicht im Spiel getestet. Bei Fehlern die `latest.log` schicken.
 
 ## .jar bauen
 **Ohne Programme zu installieren (GitHub):**
@@ -9,11 +8,11 @@ Wenn der Bau oder der Start einen Fehler zeigt, schick die Fehlermeldung zurück
 2. Den Inhalt dieses Ordners hochladen, inklusive `.github` (versteckter Ordner).
 3. Tab „Actions“ → „Mod bauen“ → nach ein paar Minuten unten „FreezeBeds“ herunterladen.
 
-**Am PC:** JDK 21 und Gradle 8.10 installieren, im Ordner `gradle build`. Ergebnis in `build/libs/`.
+**Am PC:** JDK 21 und Gradle 9.2 installieren, im Ordner `gradle build`. Ergebnis in `build/libs/`.
 
 ## Installieren
-1. Fabric Loader für 1.21.1 installieren (fabricmc.net).
-2. Fabric API (1.21.1) und `freezebeds-1.0.0.jar` in `.minecraft/mods` legen.
+1. Fabric Loader für 1.21.11 installieren (fabricmc.net).
+2. Fabric API (1.21.11) und `freezebeds-1.0.0+mc1.21.11.jar` in `.minecraft/mods` legen.
 
 ## Benutzen
 - **Rechte Umschalttaste**: Menü

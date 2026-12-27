@@ -1,73 +1,77 @@
 package de.freezebeds;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRendererContext;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.Entity;
 import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 import java.util.Collection;
 
-public class CosmeticsFeature
-        extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
+public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
 
-    public CosmeticsFeature(
-            FeatureRendererContext<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> context) {
+    public CosmeticsFeature(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> context) {
         super(context);
     }
 
     @Override
-    public void render(MatrixStack matrices, VertexConsumerProvider vertices, int light,
-                       AbstractClientPlayerEntity player, float limbAngle, float limbDistance, float tickDelta,
-                       float animationProgress, float headYaw, float headPitch) {
-        if (player.isInvisible()) return;
+    public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light,
+                       PlayerEntityRenderState state, float headYaw, float headPitch) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        Collection<String> ids = mc.player != null && player.getUuid().equals(mc.player.getUuid())
+        if (state.invisible || mc.world == null || mc.player == null) return;
+        Entity player = mc.world.getEntityById(state.id);
+        if (player == null) return;
+        Collection<String> ids = player == mc.player
                 ? FreezeBeds.config.cosmetics.values()
                 : Presence.cosmeticsOf(player.getUuid());
         if (ids.isEmpty()) return;
 
-        VertexConsumer out = vertices.getBuffer(RenderLayer.getDebugQuads());
+        getContextModel().setAngles(state);
         for (String id : ids) {
             Cosmetic c = Cosmetic.byId(id);
             if (c == null) continue;
             matrices.push();
             boolean onHead = c.slot() == Cosmetic.Slot.HAT || c.slot() == Cosmetic.Slot.FACE;
-            if (onHead) getContextModel().head.rotate(matrices);
-            else getContextModel().body.rotate(matrices);
+            if (onHead) getContextModel().head.applyTransform(matrices);
+            else getContextModel().body.applyTransform(matrices);
 
             if (c.slot() == Cosmetic.Slot.WINGS) {
-                float flap = 25 + (float) Math.sin(animationProgress * 0.15f) * 18;
+                float flap = 25 + (float) Math.sin(state.age * 0.15f) * 18;
                 for (int side : new int[]{1, -1}) {
                     matrices.push();
                     matrices.translate(0, 1 / 16f, 2.5f / 16f);
                     matrices.scale(side, 1, 1);
                     matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-flap));
-                    boxes(matrices, out, c);
+                    submit(matrices, queue, c);
                     matrices.pop();
                 }
             } else {
                 if (c.slot() == Cosmetic.Slot.CAPE) {
                     // Umhang weht beim Laufen
-                    float swing = 4 + Math.min(limbDistance, 1) * 45;
+                    float swing = 4 + Math.min(state.limbSwingAmplitude, 1) * 45;
                     matrices.translate(0, 0, 2.3f / 16f);
                     matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(swing));
                     matrices.translate(0, 0, -2.3f / 16f);
                 }
-                boxes(matrices, out, c);
+                submit(matrices, queue, c);
             }
             matrices.pop();
         }
     }
 
-    private static void boxes(MatrixStack matrices, VertexConsumer out, Cosmetic c) {
-        Matrix4f m = matrices.peek().getPositionMatrix();
+    private static void submit(MatrixStack matrices, OrderedRenderCommandQueue queue, Cosmetic c) {
+        queue.submitCustom(matrices, RenderLayers.debugQuads(),
+                (entry, out) -> boxes(entry.getPositionMatrix(), out, c));
+    }
+
+    private static void boxes(Matrix4f m, VertexConsumer out, Cosmetic c) {
         for (Cosmetic.Box b : c.boxes()) {
             float x1 = b.x1() / 16f, y1 = b.y1() / 16f, z1 = b.z1() / 16f;
             float x2 = b.x2() / 16f, y2 = b.y2() / 16f, z2 = b.z2() / 16f;

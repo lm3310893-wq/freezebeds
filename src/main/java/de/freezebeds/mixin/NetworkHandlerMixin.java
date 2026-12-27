@@ -13,6 +13,6 @@ public class NetworkHandlerMixin {
     // TAIL wird nur einmal erreicht (auf dem Haupt-Thread)
     @Inject(method = "onWorldTimeUpdate", at = @At("TAIL"))
     private void freezebeds$tps(WorldTimeUpdateS2CPacket packet, CallbackInfo ci) {
-        Tps.onWorldTime(packet.getTime());
+        Tps.onWorldTime(packet.time());
     }
 }
