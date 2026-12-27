@@ -1,0 +1,58 @@
+package de.freezebeds;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+
+public class Config {
+    public boolean showFps = true;
+    public boolean showCoords = true;
+    public boolean showPing = true;
+    public boolean showTps = true;
+    public boolean snowDesign = true;
+    public boolean fpsOptimizer = false;
+    /** Adresse des Freeze-Beds-Servers, z.B. "http://meinserver.de:8787". Leer = aus. */
+    public String relayUrl = "";
+    /** Slot-Name -> Cosmetic-ID */
+    public Map<String, String> cosmetics = new HashMap<>();
+    /** Alte Grafikeinstellungen, solange der Optimizer an ist. */
+    public FpsOptimizer.Backup backup;
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("freezebeds.json");
+    }
+
+    public static Config load() {
+        try {
+            if (Files.exists(file())) {
+                Config c = GSON.fromJson(Files.readString(file()), Config.class);
+                if (c != null) {
+                    if (c.cosmetics == null) c.cosmetics = new HashMap<>();
+                    if (c.relayUrl == null) c.relayUrl = "";
+                    return c;
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            System.err.println("[FreezeBeds] Config nicht lesbar: " + e);
+        }
+        Config c = new Config();
+        c.save();
+        return c;
+    }
+
+    public void save() {
+        try {
+            Files.writeString(file(), GSON.toJson(this));
+        } catch (IOException e) {
+            System.err.println("[FreezeBeds] Config nicht speicherbar: " + e);
+        }
+    }
+}

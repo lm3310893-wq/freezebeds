@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "de.freezebeds.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "EntityRendererMixin",
+    "NetworkHandlerMixin",
+    "PlayerListHudMixin",
+    "ScreenMixin",
+    "SplashOverlayAccessor",
+    "SplashOverlayMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

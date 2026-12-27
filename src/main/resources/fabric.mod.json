@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "freezebeds",
+  "version": "${version}",
+  "name": "Freeze Beds",
+  "description": "Winter-Client: Right-Shift-Menü, HUD, FPS-Optimizer, gratis Cosmetics.",
+  "environment": "client",
+  "entrypoints": { "client": ["de.freezebeds.FreezeBeds"] },
+  "mixins": ["freezebeds.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
