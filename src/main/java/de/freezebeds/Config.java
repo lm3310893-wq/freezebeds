@@ -17,6 +17,9 @@ public class Config {
     public boolean showTps = true;
     public boolean snowDesign = true;
     public boolean fpsOptimizer = false;
+    // PvP: standardmäßig aus, weil manche Server das verbieten
+    public boolean anchorOptimizer = false;
+    public boolean crystalOptimizer = false;
     /** Adresse des Freeze-Beds-Servers, z.B. "http://meinserver.de:8787". Leer = aus. */
     public String relayUrl = "";
     /** Slot-Name -> Cosmetic-ID */

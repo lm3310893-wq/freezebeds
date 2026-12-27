@@ -15,6 +15,7 @@ import org.lwjgl.glfw.GLFW;
 
 public class FreezeBeds implements ClientModInitializer {
     public static Config config;
+    public static KeyBinding menuKey;
 
     @Override
     public void onInitializeClient() {
@@ -23,7 +24,7 @@ public class FreezeBeds implements ClientModInitializer {
         // Ladebildschirm in Eisblau statt Mojang-Rot
         SplashOverlayAccessor.freezebeds$setBrandColor(() -> 0xFF0B1F3A);
 
-        KeyBinding menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.freezebeds.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT,
                 KeyBinding.Category.create(Identifier.of("freezebeds", "main"))));
 

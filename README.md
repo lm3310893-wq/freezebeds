@@ -12,10 +12,12 @@
 
 ## Installieren
 1. Fabric Loader für 1.21.11 installieren (fabricmc.net).
-2. Fabric API (1.21.11) und `freezebeds-1.0.0+mc1.21.11.jar` in `.minecraft/mods` legen.
+2. Fabric API (1.21.11) und `freezebeds-1.1.0+mc1.21.11.jar` in `.minecraft/mods` legen.
 
 ## Benutzen
-- **Rechte Umschalttaste**: Menü
+- **Rechte Umschalttaste**: Menü (änderbar im Menü unter „Einstellungen“ oder in der Steuerung)
+- **Anchor-/Crystal-Optimizer** (Reiter „PvP“): lassen Anker und Kristall sofort auf deinem Bildschirm verschwinden,
+  ohne auf den Server zu warten. Kein Auto-Klicken. Standardmäßig aus; viele Server verbieten so etwas.
 - Cosmetics auswählen, mit **F5** ansehen.
 - FPS-Optimizer senkt Grafikeinstellungen und stellt sie beim Ausschalten wieder her.
   Für deutlich mehr FPS zusätzlich die Mod **Sodium** installieren.
