@@ -118,7 +118,7 @@ public class FreezeMenuScreen extends Screen {
                         : FreezeBeds.menuKey.getBoundKeyLocalizedText().getString();
                 pill(ctx, mouseX, mouseY, x, py + 50, w, key, waitingForKey, () -> waitingForKey = true);
                 ctx.drawTextWithShadow(textRenderer, "ESC bricht ab.", x, py + 76, GREY);
-                pill(ctx, mouseX, mouseY, x, py + 94, w, "Auf rechte Umschalttaste zurücksetzen", false,
+                pill(ctx, mouseX, mouseY, x, py + 94, w, "Standardtaste wiederherstellen", false,
                         () -> bind(FreezeBeds.menuKey.getDefaultKey()));
             }
         }
