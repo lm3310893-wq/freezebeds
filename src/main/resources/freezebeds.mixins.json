@@ -3,8 +3,11 @@
   "package": "de.freezebeds.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "ButtonMixin",
+    "ClickableWidgetAccessor",
     "EntityRendererMixin",
     "InteractionManagerMixin",
+    "LogoDrawerMixin",
     "NetworkHandlerMixin",
     "PlayerListHudMixin",
     "ScreenMixin",

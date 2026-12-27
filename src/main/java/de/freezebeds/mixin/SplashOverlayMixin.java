@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class SplashOverlayMixin {
     @Inject(method = "render", at = @At("TAIL"))
     private void freezebeds$snow(DrawContext ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-        Snow.flakes(ctx, 0, 0, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), 100, 180);
+        de.freezebeds.Ice.icicles(ctx, 0, ctx.getScaledWindowWidth(), 0, 26, 11);
+        Snow.flakes(ctx, 0, 0, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight(), 160, 200);
     }
 }
