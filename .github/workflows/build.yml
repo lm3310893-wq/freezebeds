@@ -1,5 +1,7 @@
 name: Mod bauen
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,3 +19,9 @@ jobs:
         with:
           name: FreezeBeds
           path: build/libs/*.jar
+      - name: Release mit .jar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          JAR=build/libs/freezebeds-1.0.0.jar
+          gh release view v1.0.0 >/dev/null 2>&1 && gh release upload v1.0.0 "$JAR" --clobber || gh release create v1.0.0 "$JAR" --title "Freeze Beds 1.0.0" --notes "Fabric-Mod für Minecraft 1.21.1. Braucht die Fabric API."
