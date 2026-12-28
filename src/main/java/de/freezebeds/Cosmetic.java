@@ -277,7 +277,7 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
                 "########", "...##...", "...##...", "..####..");
         legend("freeze", "Freeze Legende", 0xFF0B3A66, 0xFFFFFFFF,
                 "", "...##...", ".#.##.#.", "..####..", "########", "..####..", ".#.##.#.", "...##...", "",
-                ".######.", ".##.....", ".#####..", ".##.....", ".##.....");
+                ".######.", ".....##.", "..#####.", ".....##.", ".....##.");
     }
 
     private static void petVariants() {
