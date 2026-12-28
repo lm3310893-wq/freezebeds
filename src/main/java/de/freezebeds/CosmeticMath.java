@@ -55,13 +55,7 @@ public final class CosmeticMath {
                 Matrix4f m = new Matrix4f(base).translate(-1 / 16f, -Math.abs((float) Math.sin(age * 0.12f)) / 16f, 0);
                 for (Cosmetic.Part p : c.parts()) part(m, p, out);
             }
-            case BOOTS -> {
-                // beide Beine: rechts, dann links gespiegelt
-                for (int side : new int[]{1, -1}) {
-                    Matrix4f leg = new Matrix4f(base).translate(-2 * side / 16f, 12 / 16f, 0);
-                    boot(c, leg, side, out);
-                }
-            }
+            case BOOTS -> boots(c, base, 2, out);
             default -> {
                 Matrix4f m = new Matrix4f(base);
                 if (c.id().equals("float_crystal")) {
@@ -69,6 +63,13 @@ public final class CosmeticMath {
                 }
                 for (Cosmetic.Part p : c.parts()) part(m, p, out);
             }
+        }
+    }
+
+    /** Beide Stiefel: rechts, dann links gespiegelt. gap = Abstand von der Mitte (am Körper 2). */
+    static void boots(Cosmetic c, Matrix4f base, float gap, Sink out) {
+        for (int side : new int[]{1, -1}) {
+            boot(c, new Matrix4f(base).translate(-gap * side / 16f, 12 / 16f, 0), side, out);
         }
     }
 

@@ -204,6 +204,25 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
     private static final String[] GEM = {"", "", "....##....", "...#++#...", "..#++++#..", ".#++##++#.",
             ".#+####+#.", "..#+##+#..", "...#++#...", "....##...."};
 
+    private record Hue(String id, String prefix, int light, int mid, int dark) {}
+
+    private static final Hue[] HUES = {
+            new Hue("shadow", "Schatten", 0xB57BFF, 0x6A35C0, 0x23103F),
+            new Hue("blood", "Blut", 0xFF5A5A, 0xC01822, 0x4A060C),
+            new Hue("blackgold", "Schwarzgold", 0xFFD54F, 0x4A3B14, 0x15120A),
+            new Hue("neon", "Neon", 0x6FFFF0, 0x10B8C8, 0x07363F),
+            new Hue("star", "Sternen", 0xF0B0FF, 0x9A3CE0, 0x2E0E55),
+            new Hue("ember", "Glut", 0xFFD070, 0xFF6A10, 0x7A2400),
+            new Hue("ice", "Eis", 0xFFFFFF, 0xA8E4FF, 0x3F8FD0),
+            new Hue("toxic", "Gift", 0xC6FF6A, 0x3CC81E, 0x10480C),
+            new Hue("thunder", "Donner", 0x8AB8FF, 0x2458D8, 0x0A1A55),
+            new Hue("obsidian", "Obsidian", 0x8A6CC8, 0x3A2A5E, 0x0E0818),
+            new Hue("gold", "Gold", 0xFFF3B0, 0xFFC93C, 0x9A6A08),
+            new Hue("ghost", "Geister", 0xE0FFFF, 0x5FE0E0, 0x1C7A80),
+            new Hue("rose", "Rosen", 0xFFD6EC, 0xFF5AA8, 0x8A1E52),
+            new Hue("snow", "Schnee", 0xFFFFFF, 0xE4ECF6, 0x9AA8BC),
+    };
+
     // ---------------------------------------------------------------- alle Einträge
 
     static {
@@ -272,25 +291,6 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
     }
 
     // ---------------------------------------------------------------- Farbvarianten
-
-    private record Hue(String id, String prefix, int light, int mid, int dark) {}
-
-    private static final Hue[] HUES = {
-            new Hue("shadow", "Schatten", 0xB57BFF, 0x6A35C0, 0x23103F),
-            new Hue("blood", "Blut", 0xFF5A5A, 0xC01822, 0x4A060C),
-            new Hue("blackgold", "Schwarzgold", 0xFFD54F, 0x4A3B14, 0x15120A),
-            new Hue("neon", "Neon", 0x6FFFF0, 0x10B8C8, 0x07363F),
-            new Hue("star", "Sternen", 0xF0B0FF, 0x9A3CE0, 0x2E0E55),
-            new Hue("ember", "Glut", 0xFFD070, 0xFF6A10, 0x7A2400),
-            new Hue("ice", "Eis", 0xFFFFFF, 0xA8E4FF, 0x3F8FD0),
-            new Hue("toxic", "Gift", 0xC6FF6A, 0x3CC81E, 0x10480C),
-            new Hue("thunder", "Donner", 0x8AB8FF, 0x2458D8, 0x0A1A55),
-            new Hue("obsidian", "Obsidian", 0x8A6CC8, 0x3A2A5E, 0x0E0818),
-            new Hue("gold", "Gold", 0xFFF3B0, 0xFFC93C, 0x9A6A08),
-            new Hue("ghost", "Geister", 0xE0FFFF, 0x5FE0E0, 0x1C7A80),
-            new Hue("rose", "Rosen", 0xFFD6EC, 0xFF5AA8, 0x8A1E52),
-            new Hue("snow", "Schnee", 0xFFFFFF, 0xE4ECF6, 0x9AA8BC),
-    };
 
     private static void variants() {
         String[][] capeArt = {SNOWFLAKE, PEAKS, AURORA, FLAME, HEART, BOLT, MOON, GEM, STRIPES};

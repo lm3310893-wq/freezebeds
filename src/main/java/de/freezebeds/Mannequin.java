@@ -11,6 +11,7 @@ import org.joml.Matrix4f;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -39,10 +40,13 @@ public final class Mannequin {
         boolean back = item.slot() == Cosmetic.Slot.CAPE || item.slot() == Cosmetic.Slot.WINGS
                 || item.id().equals("backpack") || item.id().equals("icesword");
         float spin = item.slot() == Cosmetic.Slot.WINGS || item.slot() == Cosmetic.Slot.CAPE ? 180 : back ? 200 : 28;
+        // Stiefel auf der Karte mit etwas Abstand, sonst sehen sie wie ein Klotz aus
+        boolean shoes = item.slot() == Cosmetic.Slot.BOOTS;
+        if (shoes) spin = 40;
         Projection flat = projection(0, 0, 1, spin, item.slot() == Cosmetic.Slot.AURA ? 0.3f : 0.2f);
         // Größe einmal in Ruhe messen, damit die Karte bei Bewegung nicht wackelt
         float[] box = {1e9f, 1e9f, -1e9f, -1e9f};
-        CosmeticMath.emit(item, new Matrix4f(), 8f, 0f, (x, y, z, color) -> {
+        emitCard(item, 8f, (x, y, z, color) -> {
             float[] p = flat.apply(x * 16, y * 16, z * 16);
             box[0] = Math.min(box[0], p[0]);
             box[1] = Math.min(box[1], p[1]);
@@ -54,8 +58,13 @@ public final class Mannequin {
         float cy = (y1 + y2) / 2f - (box[1] + box[3]) / 2 * scale;
         List<Face> faces = new ArrayList<>();
         Projection project = projection(cx, cy, scale, spin, item.slot() == Cosmetic.Slot.AURA ? 0.3f : 0.2f);
-        addCosmetic(ctx, faces, project, item, age, false);
+        addFaces(ctx, faces, project, shoes, sink -> emitCard(item, age, sink));
         paint(faces);
+    }
+
+    private static void emitCard(Cosmetic item, float age, CosmeticMath.Sink sink) {
+        if (item.slot() == Cosmetic.Slot.BOOTS) CosmeticMath.boots(item, new Matrix4f(), 3.6f, sink);
+        else CosmeticMath.emit(item, new Matrix4f(), age, 0f, sink);
     }
 
     private static Projection projection(float cx, float cy, float scale, float spin, float tilt) {
@@ -70,15 +79,22 @@ public final class Mannequin {
 
     private static void addCosmetic(DrawContext ctx, List<Face> faces, Projection project, Cosmetic c, float age,
                                     boolean walking) {
+        boolean twoSides = c.slot() == Cosmetic.Slot.WINGS || c.slot() == Cosmetic.Slot.BOOTS;
+        addFaces(ctx, faces, project, twoSides, sink -> {
+            if (walking) CosmeticMath.walkingPet(c, new Matrix4f(), age, 0f, 0f, sink);
+            else CosmeticMath.emit(c, new Matrix4f(), age, 0f, sink);
+        });
+    }
+
+    private static void addFaces(DrawContext ctx, List<Face> faces, Projection project, boolean twoSides,
+                                 Consumer<CosmeticMath.Sink> shape) {
         List<float[]> quads = new ArrayList<>();
         List<Integer> colors = new ArrayList<>();
         CosmeticMath.Sink sink = (x, y, z, color) -> {
             quads.add(project.apply(x * 16, y * 16, z * 16));
             if (quads.size() % 4 == 0) colors.add(color);
         };
-        if (walking) CosmeticMath.walkingPet(c, new Matrix4f(), age, 0f, 0f, sink);
-        else CosmeticMath.emit(c, new Matrix4f(), age, 0f, sink);
-        boolean twoSides = c.slot() == Cosmetic.Slot.WINGS || c.slot() == Cosmetic.Slot.BOOTS;
+        shape.accept(sink);
         for (int i = 0; i < colors.size(); i++) {
             float[] p0 = quads.get(i * 4), p1 = quads.get(i * 4 + 1), p2 = quads.get(i * 4 + 2),
                     p3 = quads.get(i * 4 + 3);
