@@ -28,6 +28,8 @@ public final class Hud {
             lines.add("TPS: " + (tps < 0 ? "..." : String.format(Locale.ROOT, "%.1f", tps)));
         }
 
+        if (c.showSpotify) Spotify.render(ctx, mc);
+
         int y = 4;
         for (String line : lines) {
             int width = mc.textRenderer.getWidth(line);

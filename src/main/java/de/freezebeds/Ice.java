@@ -24,14 +24,44 @@ public final class Ice {
         ctx.fill(x1, y - 2, x2, y + 1, 0xFFDDF4FF);
     }
 
+    private static int inset(int row, int height, int radius) {
+        int edge = Math.min(row, height - 1 - row);
+        if (edge >= radius) return 0;
+        double d = radius - edge - 0.5;
+        return (int) Math.round(radius - Math.sqrt(radius * radius - d * d));
+    }
+
+    private static int mix(int a, int b, float t) {
+        int c = 0;
+        for (int shift = 0; shift < 32; shift += 8) {
+            c |= (int) (((a >>> shift) & 255) * (1 - t) + ((b >>> shift) & 255) * t) << shift;
+        }
+        return c;
+    }
+
+    /** Abgerundete Fläche mit Farbverlauf und Rand. */
+    public static void round(DrawContext ctx, int x, int y, int w, int h, int radius, int top, int bottom, int border) {
+        radius = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        for (int i = 0; i < h; i++) {
+            int in = inset(i, h, radius);
+            int x1 = x + in, x2 = x + w - in;
+            if (i == 0 || i == h - 1) {
+                ctx.fill(x1, y + i, x2, y + i + 1, border);
+                continue;
+            }
+            // Rand so breit, dass die Rundung geschlossen bleibt
+            int edge = Math.max(1, Math.max(inset(i - 1, h, radius), inset(i + 1, h, radius)) - in);
+            ctx.fill(x1, y + i, x1 + edge, y + i + 1, border);
+            ctx.fill(x2 - edge, y + i, x2, y + i + 1, border);
+            ctx.fill(x1 + edge, y + i, x2 - edge, y + i + 1, mix(top, bottom, i / (float) h));
+        }
+    }
+
     /** Eisfläche mit Glanz und hellem Rand. */
     public static void slab(DrawContext ctx, int x, int y, int w, int h, int top, int bottom, int border) {
-        ctx.fillGradient(x + 1, y + 1, x + w - 1, y + h - 1, top, bottom);
-        ctx.fill(x + 1, y, x + w - 1, y + 1, border);
-        ctx.fill(x + 1, y + h - 1, x + w - 1, y + h, border);
-        ctx.fill(x, y + 1, x + 1, y + h - 1, border);
-        ctx.fill(x + w - 1, y + 1, x + w, y + h - 1, border);
-        ctx.fill(x + 2, y + 2, x + w - 2, y + 3, 0x50FFFFFF);
+        int radius = Math.min(9, h / 2);
+        round(ctx, x, y, w, h, radius, top, bottom, border);
+        ctx.fill(x + radius, y + 2, x + w - radius, y + 3, 0x45FFFFFF);
     }
 
     private static void mountains(DrawContext ctx, int width, int height, int base, int amplitude, double seed,

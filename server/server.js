@@ -1,4 +1,4 @@
-// Freeze-Beds-Server: merkt sich 30 Sekunden lang, wer auf welchem Minecraft-Server die Mod nutzt.
+// Free-Streaks-Server: merkt sich 30 Sekunden lang, wer auf welchem Minecraft-Server die Mod nutzt.
 // Start: node server.js   (Node 18+, keine Pakete nötig)
 const http = require('http');
 const PORT = process.env.PORT || 8787;
@@ -40,4 +40,4 @@ const server = http.createServer((req, res) => {
     }
   });
 });
-server.listen(PORT, () => console.log('Freeze-Beds-Server läuft auf Port ' + PORT));
+server.listen(PORT, () => console.log('Free-Streaks-Server läuft auf Port ' + PORT));

@@ -5,26 +5,24 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
-/** Das Menü mit den Reitern Module, PvP, Cosmetics und Einstellungen. */
+/** Das Free-Streaks-Menü. */
 public class FreezeMenuScreen extends Screen {
     private static final int ICE = 0xFF8FD8FF;
     private static final int WHITE = 0xFFEAF7FF;
     private static final int GREY = 0xFF8CA3BD;
+    private static final int[] SWATCHES = {0xFF0000, 0xFF7A00, 0xFFE000, 0x20E040, 0x00D8FF, 0x2050FF, 0xB030FF, 0xFF40B0, 0xFFFFFF};
 
     private enum Tab {
-        MODULES("Module"), PVP("PvP"), COSMETICS("Cosmetics"), SETTINGS("Einstellungen");
+        MODULES("Module"), PVP("PvP"), COSMETICS("Cosmetics"), SPOTIFY("Spotify"), SETTINGS("Einstellungen"), INFO("Info");
 
         final String label;
 
@@ -33,100 +31,197 @@ public class FreezeMenuScreen extends Screen {
         }
     }
 
-    private record Area(int x, int y, int w, int h, Runnable action) {
+    /** left = Linksklick, right = Rechtsklick (darf null sein) */
+    private record Area(int x, int y, int w, int h, Runnable left, Runnable right) {
         boolean contains(double px, double py) {
             return px >= x && px < x + w && py >= y && py < y + h;
         }
     }
 
+    private record Slider(int x, int y, int w, IntConsumer set) {
+        void apply(double mouseX) {
+            set.accept((int) Math.max(0, Math.min(255, (mouseX - x) * 255 / (w - 1))));
+        }
+    }
+
     private static Tab tab = Tab.MODULES;
     private static Cosmetic.Slot slot = Cosmetic.Slot.HAT;
+    private final Screen parent;
     private final List<Area> areas = new ArrayList<>();
+    private final List<Slider> sliders = new ArrayList<>();
+    private Slider dragged;
     private boolean waitingForKey;
+    private boolean hitSettings;
     private int px, py, pw, ph;
     private int scroll, maxScroll;
     private int previewX1, previewX2, previewY1;
-    private float spin = defaultSpin(slot);
+    private float spin;
     private boolean rotating;
 
-    public FreezeMenuScreen() {
-        super(Text.literal("Freeze Beds"));
+    public FreezeMenuScreen(Screen parent, boolean cosmetics) {
+        super(Text.literal("Free Streaks"));
+        this.parent = parent;
+        if (cosmetics) tab = Tab.COSMETICS;
+        spin = defaultSpin(slot);
     }
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        ctx.fillGradient(0, 0, width, height, 0xB0030A1A, 0xD0123A60);
-        Snow.flakes(ctx, 0, 0, width, height, 180, 200);
+        if (client == null || client.world == null) {
+            Ice.scene(ctx, width, height);
+        } else {
+            ctx.fillGradient(0, 0, width, height, 0xB0030A1A, 0xD0123A60);
+            Snow.flakes(ctx, 0, 0, width, height, 180, 200);
+        }
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
         areas.clear();
+        sliders.clear();
+        previewX2 = 0;
         pw = Math.min(440, width - 8);
         ph = Math.min(250, height - 4);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
         Config c = FreezeBeds.config;
 
-        // Fenster aus Eis
-        Ice.slab(ctx, px - 2, py - 2, pw + 4, ph + 4, 0xFF9FDCFF, 0xFF2E6F9E, 0xFFEAF7FF);
-        ctx.fillGradient(px, py, px + pw, py + ph, 0xF5102C4C, 0xF5061020);
-        ctx.fillGradient(px, py, px + pw, py + 38, 0xFF1F5C8C, 0xFF0E2A4A);
-        Snow.flakes(ctx, px, py, pw, ph, 70, 110);
-        Logo.draw(ctx, px + pw / 2, py + 8, 2.2f, 1f);
-        Snow.star(ctx, px + 22, py + 18, 6, 0xFFBDE9FF);
-        Snow.star(ctx, px + pw - 23, py + 18, 6, 0xFFBDE9FF);
-        Ice.icicles(ctx, px - 2, px + pw + 2, py + 39, 7, 23);
+        // Rundes Fenster aus Eis mit Leuchtrand
+        Ice.round(ctx, px - 4, py - 4, pw + 8, ph + 8, 22, 0x309FDCFF, 0x302E6F9E, 0x409FDCFF);
+        Ice.round(ctx, px - 1, py - 1, pw + 2, ph + 2, 19, 0xF5143658, 0xF5050E1C, 0xFFBDE9FF);
+        Snow.flakes(ctx, px + 6, py + 6, pw - 12, ph - 12, 70, 100);
+        Ice.round(ctx, px + 6, py + 5, pw - 12, 36, 18, 0xFF2C77AE, 0xFF0E2A4A, 0xFF7FC4EA);
+        Logo.draw(ctx, px + pw / 2, py + 9, 2.1f, 1f);
+        Snow.star(ctx, px + 30, py + 23, 6, 0xFFBDE9FF);
+        Snow.star(ctx, px + pw - 31, py + 23, 6, 0xFFBDE9FF);
 
-        int y = py + 52;
+        int y = py + 50;
         for (Tab t : Tab.values()) {
-            boolean active = t == tab;
-            pill(ctx, mouseX, mouseY, px + 6, y, 82, t.label, active, () -> {
+            pill(ctx, mouseX, mouseY, px + 8, y, 84, 19, t.label, t == tab, () -> {
                 tab = t;
                 scroll = 0;
                 waitingForKey = false;
+                hitSettings = false;
             });
-            y += 24;
+            y += 23;
         }
 
-        int x = px + 96;
-        int w = pw - 102;
+        int x = px + 100;
+        int w = pw - 110;
         int top = py + 50;
         switch (tab) {
             case MODULES -> {
                 int cw = (w - 4) / 2;
                 int right = x + cw + 4;
-                card(ctx, mouseX, mouseY, x, top, cw, "FPS-Boost", "Grafik sparen", () -> c.fpsOptimizer, FpsOptimizer::set);
-                card(ctx, mouseX, mouseY, right, top, cw, "FPS", "Anzeige", () -> c.showFps, v -> c.showFps = v);
-                card(ctx, mouseX, mouseY, x, top + 40, cw, "Koordinaten", "Position", () -> c.showCoords, v -> c.showCoords = v);
-                card(ctx, mouseX, mouseY, right, top + 40, cw, "Ping", "Verbindung", () -> c.showPing, v -> c.showPing = v);
-                card(ctx, mouseX, mouseY, x, top + 80, cw, "Server-TPS", "Geschätzt", () -> c.showTps, v -> c.showTps = v);
-                card(ctx, mouseX, mouseY, right, top + 80, cw, "Eis-Design", "Winterlook", () -> c.snowDesign, v -> c.snowDesign = v);
+                card(ctx, mouseX, mouseY, x, top, cw, "FPS-Boost", "Grafik sparen", () -> c.fpsOptimizer, FpsOptimizer::set, null);
+                card(ctx, mouseX, mouseY, right, top, cw, "FPS", "Anzeige", () -> c.showFps, v -> c.showFps = v, null);
+                card(ctx, mouseX, mouseY, x, top + 40, cw, "Koordinaten", "Position", () -> c.showCoords, v -> c.showCoords = v, null);
+                card(ctx, mouseX, mouseY, right, top + 40, cw, "Ping", "Verbindung", () -> c.showPing, v -> c.showPing = v, null);
+                card(ctx, mouseX, mouseY, x, top + 80, cw, "Server-TPS", "Geschätzt", () -> c.showTps, v -> c.showTps = v, null);
+                card(ctx, mouseX, mouseY, right, top + 80, cw, "Eis-Design", "Winterlook", () -> c.snowDesign, v -> c.snowDesign = v, null);
             }
             case PVP -> {
-                card(ctx, mouseX, mouseY, x, top, w, "Anchor-Optimizer", "Anker sofort weg",
-                        () -> c.anchorOptimizer, v -> c.anchorOptimizer = v);
-                card(ctx, mouseX, mouseY, x, top + 40, w, "Crystal-Optimizer", "Kristall sofort weg",
-                        () -> c.crystalOptimizer, v -> c.crystalOptimizer = v);
-                ctx.drawTextWithShadow(textRenderer, "Achtung: Viele Server verbieten das.", x, top + 88, 0xFFFFC266);
-                ctx.drawTextWithShadow(textRenderer, "Lies vorher die Regeln.", x, top + 100, 0xFFFFC266);
+                if (hitSettings) hitSettings(ctx, mouseX, mouseY, x, top, w);
+                else {
+                    card(ctx, mouseX, mouseY, x, top, w, "Hit-Color", "Rechtsklick: Farbe einstellen",
+                            () -> c.hitColorEnabled, v -> c.hitColorEnabled = v, () -> hitSettings = true);
+                    card(ctx, mouseX, mouseY, x, top + 40, w, "Anchor-Optimizer", "Anker sofort weg",
+                            () -> c.anchorOptimizer, v -> c.anchorOptimizer = v, null);
+                    card(ctx, mouseX, mouseY, x, top + 80, w, "Crystal-Optimizer", "Kristall sofort weg",
+                            () -> c.crystalOptimizer, v -> c.crystalOptimizer = v, null);
+                    ctx.drawTextWithShadow(textRenderer, "Optimizer: oft verboten!", x + 4, top + 124, 0xFFFFC266);
+                }
             }
             case COSMETICS -> cosmetics(ctx, mouseX, mouseY, x, top, w);
+            case SPOTIFY -> {
+                card(ctx, mouseX, mouseY, x, top, w, "Spotify-Anzeige", "Lied oben rechts",
+                        () -> c.showSpotify, v -> c.showSpotify = v, null);
+                String[] now = Spotify.now();
+                ctx.drawTextWithShadow(textRenderer, "1. Spotify-App am PC öffnen", x + 4, top + 46, WHITE);
+                ctx.drawTextWithShadow(textRenderer, "2. Anzeige einschalten", x + 4, top + 58, WHITE);
+                ctx.drawTextWithShadow(textRenderer, "Kein Login und kein Passwort.", x + 4, top + 74, GREY);
+                if (c.showSpotify) {
+                    Ice.round(ctx, x, top + 90, w, 30, 10, 0xFF12382A, 0xFF081810, 0xFF1ED760);
+                    ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth("♪ " + now[0], w - 16), x + 8, top + 95, WHITE);
+                    ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(now[1], w - 16), x + 8, top + 107, GREY);
+                }
+            }
             case SETTINGS -> {
-                ctx.drawTextWithShadow(textRenderer, "Taste für das Menü", x, top + 4, WHITE);
+                ctx.drawTextWithShadow(textRenderer, "Taste für das Menü", x + 4, top + 4, WHITE);
                 String key = waitingForKey ? "> Taste drücken <"
                         : FreezeBeds.menuKey.getBoundKeyLocalizedText().getString();
-                pill(ctx, mouseX, mouseY, x, top + 18, w, key, waitingForKey, () -> waitingForKey = true);
-                ctx.drawTextWithShadow(textRenderer, "ESC bricht ab.", x, top + 44, GREY);
-                pill(ctx, mouseX, mouseY, x, top + 62, w, "Standardtaste wiederherstellen", false,
+                pill(ctx, mouseX, mouseY, x, top + 18, w, 19, key, waitingForKey, () -> waitingForKey = true);
+                ctx.drawTextWithShadow(textRenderer, "ESC bricht ab.", x + 4, top + 44, GREY);
+                pill(ctx, mouseX, mouseY, x, top + 62, w, 19, "Standardtaste wiederherstellen", false,
                         () -> bind(FreezeBeds.menuKey.getDefaultKey()));
+            }
+            case INFO -> {
+                Ice.slab(ctx, x, top, w, 110, 0xFF1F5C8C, 0xFF0C2038, ICE);
+                int mid = x + w / 2;
+                Logo.draw(ctx, mid, top + 10, 1.6f, 1f);
+                ctx.drawCenteredTextWithShadow(textRenderer, "Owner", mid, top + 38, GREY);
+                ctx.getMatrices().pushMatrix();
+                ctx.getMatrices().translate(mid, top + 50);
+                ctx.getMatrices().scale(2f, 2f);
+                ctx.drawCenteredTextWithShadow(textRenderer, "Asax", 0, 0, 0xFFFFD54F);
+                ctx.getMatrices().popMatrix();
+                ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.3.0 für 1.21.11", mid, top + 76, WHITE);
+                ctx.drawCenteredTextWithShadow(textRenderer, "Cosmetics sind gratis.", mid, top + 90, GREY);
             }
         }
     }
 
+    private void hitSettings(DrawContext ctx, int mouseX, int mouseY, int x, int top, int w) {
+        Config c = FreezeBeds.config;
+        pill(ctx, mouseX, mouseY, x, top, 54, 17, "Zurück", false, () -> hitSettings = false);
+        pill(ctx, mouseX, mouseY, x + 58, top, w - 58, 17, c.hitColorEnabled ? "Hit-Color: AN" : "Hit-Color: AUS",
+                c.hitColorEnabled, () -> {
+                    c.hitColorEnabled = !c.hitColorEnabled;
+                    c.save();
+                });
+
+        int size = w / SWATCHES.length;
+        for (int i = 0; i < SWATCHES.length; i++) {
+            int rgb = SWATCHES[i];
+            int sx = x + i * size;
+            boolean active = c.hitColor == rgb;
+            Ice.round(ctx, sx, top + 23, size - 2, 18, 7, 0xFF000000 | rgb, 0xFF000000 | rgb,
+                    active ? 0xFFFFFFFF : 0xFF23486E);
+            areas.add(new Area(sx, top + 23, size - 2, 18, () -> {
+                c.hitColor = rgb;
+                c.hitColorEnabled = true;
+                c.save();
+            }, null));
+        }
+
+        slider(ctx, x, top + 50, w, "R", 16, 0xFFFF5050);
+        slider(ctx, x, top + 66, w, "G", 8, 0xFF50FF70);
+        slider(ctx, x, top + 82, w, "B", 0, 0xFF5090FF);
+
+        String[] strengths = {"Leicht", "Mittel", "Stark"};
+        for (int i = 0; i < 3; i++) {
+            int level = i;
+            pill(ctx, mouseX, mouseY, x + i * (w / 3), top + 100, w / 3 - 3, 17, strengths[i], c.hitStrength == i, () -> {
+                c.hitStrength = level;
+                c.save();
+            });
+        }
+        Ice.round(ctx, x, top + 123, w, 20, 9, 0xFF000000 | c.hitColor, 0xFF000000 | c.hitColor, 0xFFFFFFFF);
+    }
+
+    private void slider(DrawContext ctx, int x, int y, int w, String name, int shift, int color) {
+        Config c = FreezeBeds.config;
+        int value = (c.hitColor >> shift) & 255;
+        int sx = x + 14, sw = w - 16;
+        ctx.drawTextWithShadow(textRenderer, name, x + 3, y + 2, WHITE);
+        Ice.round(ctx, sx, y + 2, sw, 8, 4, 0xFF0C2038, 0xFF0C2038, 0xFF3E7CA8);
+        int knob = sx + value * (sw - 8) / 255;
+        Ice.round(ctx, knob, y, 8, 12, 4, color, color, 0xFFFFFFFF);
+        sliders.add(new Slider(sx, y, sw, v -> c.hitColor = (c.hitColor & ~(255 << shift)) | (v << shift)));
+    }
+
     private void cosmetics(DrawContext ctx, int mouseX, int mouseY, int x, int top, int w) {
-        // Kategorien in zwei Reihen
         Cosmetic.Slot[] slots = Cosmetic.Slot.values();
         for (int i = 0; i < slots.length; i++) {
             Cosmetic.Slot s = slots[i];
@@ -141,7 +236,7 @@ public class FreezeMenuScreen extends Screen {
         }
 
         int listTop = top + 40;
-        int bottom = py + ph - 6;
+        int bottom = py + ph - 9;
         int listWidth = Math.max(108, w * 9 / 20);
         List<Cosmetic> items = new ArrayList<>();
         items.add(null);
@@ -168,34 +263,11 @@ public class FreezeMenuScreen extends Screen {
 
         int left = x + listWidth + 2;
         Ice.slab(ctx, left, listTop, x + w - left, bottom - listTop, 0xFF1A4670, 0xFF081628, 0xFF5FA8D8);
-        preview(ctx, left + 1, listTop + 1, x + w - 1, bottom - 1);
+        Preview.draw(ctx, left + 1, listTop + 1, x + w - 1, bottom - 1, spin);
         ctx.drawCenteredTextWithShadow(textRenderer, "Ziehen: drehen", (left + x + w) / 2, bottom - 11, GREY);
         previewX1 = left;
         previewX2 = x + w;
         previewY1 = listTop;
-    }
-
-    /** Zeigt deinen Spieler, frei drehbar. */
-    private void preview(DrawContext ctx, int x1, int y1, int x2, int y2) {
-        if (client == null || client.player == null) return;
-        EntityRenderState state = client.getEntityRenderDispatcher().getRenderer(client.player)
-                .getAndUpdateRenderState(client.player, 1f);
-        state.light = 15728880; // volle Helligkeit
-        state.shadowPieces.clear();
-        state.outlineColor = 0;
-        if (state instanceof LivingEntityRenderState living) {
-            living.bodyYaw = 180 + spin;
-            living.relativeHeadYaw = 0;
-            living.pitch = 0;
-            living.width /= living.baseScale;
-            living.height /= living.baseScale;
-            living.baseScale = 1;
-        }
-        float size = Math.min((y2 - y1) / 2.9f, (x2 - x1) / 2.4f);
-        Quaternionf flip = new Quaternionf().rotateZ((float) Math.PI);
-        Quaternionf tilt = new Quaternionf().rotateX(0.12f);
-        flip.mul(tilt);
-        ctx.addEntity(state, size, new Vector3f(0, state.height / 2f + 0.1f, 0), flip, tilt, x1, y1, x2, y2);
     }
 
     private static float defaultSpin(Cosmetic.Slot s) {
@@ -204,25 +276,20 @@ public class FreezeMenuScreen extends Screen {
     }
 
     private void card(DrawContext ctx, int mouseX, int mouseY, int x, int y, int w, String name, String info,
-                      BooleanSupplier get, Consumer<Boolean> set) {
+                      BooleanSupplier get, Consumer<Boolean> set, Runnable settings) {
         boolean on = get.getAsBoolean();
         boolean hover = over(mouseX, mouseY, x, y, w, 36);
         Ice.slab(ctx, x, y, w, 36, hover ? 0xFF2A6394 : 0xFF1B4468, 0xFF0C2038, on ? 0xFF9FE3FF : 0xFF33526E);
-        ctx.drawTextWithShadow(textRenderer, name, x + 7, y + 7, WHITE);
-        ctx.drawTextWithShadow(textRenderer, info, x + 7, y + 21, GREY);
-        int sx = x + w - 30;
-        ctx.fill(sx, y + 20, sx + 24, y + 30, on ? 0xFF35B6FF : 0xFF3A4658);
-        int knob = on ? sx + 15 : sx + 1;
-        ctx.fill(knob, y + 21, knob + 8, y + 29, WHITE);
+        ctx.drawTextWithShadow(textRenderer, name, x + 9, y + 7, WHITE);
+        ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(info, w - 40), x + 9, y + 21, GREY);
+        int sx = x + w - 33;
+        int track = on ? 0xFF35B6FF : 0xFF3A4658;
+        Ice.round(ctx, sx, y + 19, 26, 12, 6, track, track, track);
+        Ice.round(ctx, on ? sx + 15 : sx + 1, y + 20, 10, 10, 5, WHITE, WHITE, WHITE);
         areas.add(new Area(x, y, w, 36, () -> {
             set.accept(!on);
             FreezeBeds.config.save();
-        }));
-    }
-
-    private void pill(DrawContext ctx, int mouseX, int mouseY, int x, int y, int w, String text, boolean active,
-                      Runnable action) {
-        pill(ctx, mouseX, mouseY, x, y, w, 19, text, active, action);
+        }, settings));
     }
 
     private void pill(DrawContext ctx, int mouseX, int mouseY, int x, int y, int w, int h, String text,
@@ -233,7 +300,7 @@ public class FreezeMenuScreen extends Screen {
         Ice.slab(ctx, x, y, w, h, upper, lower, active ? 0xFFFFFFFF : 0xFF3E7CA8);
         ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(text, w - 4), x + w / 2,
                 y + (h - 8) / 2, WHITE);
-        areas.add(new Area(x, y, w, h, action));
+        areas.add(new Area(x, y, w, h, action, null));
     }
 
     private static boolean over(double mx, double my, int x, int y, int w, int h) {
@@ -256,15 +323,24 @@ public class FreezeMenuScreen extends Screen {
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (click.button() == 0) {
-            for (Area area : areas) {
-                if (area.contains(click.x(), click.y())) {
-                    area.action().run();
+            for (Slider s : sliders) {
+                if (over(click.x(), click.y(), s.x(), s.y(), s.w(), 12)) {
+                    dragged = s;
+                    s.apply(click.x());
                     return true;
                 }
             }
         }
-        if (tab == Tab.COSMETICS && click.x() >= previewX1 && click.x() < previewX2 && click.y() >= previewY1
-                && click.y() < py + ph) {
+        if (click.button() == 0 || click.button() == 1) {
+            for (Area area : areas) {
+                Runnable action = click.button() == 0 ? area.left() : area.right();
+                if (action != null && area.contains(click.x(), click.y())) {
+                    action.run();
+                    return true;
+                }
+            }
+        }
+        if (click.x() >= previewX1 && click.x() < previewX2 && click.y() >= previewY1 && click.y() < py + ph) {
             rotating = true;
             return true;
         }
@@ -273,6 +349,10 @@ public class FreezeMenuScreen extends Screen {
 
     @Override
     public boolean mouseDragged(Click click, double dx, double dy) {
+        if (dragged != null) {
+            dragged.apply(click.x());
+            return true;
+        }
         if (rotating) {
             spin += (float) dx * 2.5f;
             return true;
@@ -282,6 +362,8 @@ public class FreezeMenuScreen extends Screen {
 
     @Override
     public boolean mouseReleased(Click click) {
+        if (dragged != null) FreezeBeds.config.save();
+        dragged = null;
         rotating = false;
         return super.mouseReleased(click);
     }
@@ -307,6 +389,11 @@ public class FreezeMenuScreen extends Screen {
             return true;
         }
         return super.keyPressed(input);
+    }
+
+    @Override
+    public void close() {
+        if (client != null) client.setScreen(parent);
     }
 
     @Override

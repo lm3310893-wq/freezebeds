@@ -4,13 +4,13 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 
-/** Großer Schriftzug "FREEZE BEDS" mit 3D-Tiefe und Eiszapfen. */
+/** Großer Schriftzug "FREE STREAKS" mit 3D-Tiefe und Eiszapfen. */
 public final class Logo {
     public static void draw(DrawContext ctx, int centerX, int y, float scale, float alpha) {
         int a = (int) (alpha * 255);
         if (a < 8) return;
         TextRenderer font = MinecraftClient.getInstance().textRenderer;
-        String text = "FREEZE BEDS";
+        String text = "FREE STREAKS";
         int w = font.getWidth(text);
 
         ctx.getMatrices().pushMatrix();

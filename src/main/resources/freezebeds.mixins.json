@@ -9,6 +9,7 @@
     "InteractionManagerMixin",
     "LogoDrawerMixin",
     "NetworkHandlerMixin",
+    "OverlayTextureAccessor",
     "PlayerListHudMixin",
     "ScreenMixin",
     "SplashOverlayAccessor",

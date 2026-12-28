@@ -1,4 +1,4 @@
-# ❄ Freeze Beds (Fabric, Minecraft 1.21.11)
+# ❄ Free Streaks (Fabric, Minecraft 1.21.11)
 
 **Stand:** Noch nicht im Spiel getestet. Bei Fehlern die `latest.log` schicken.
 
@@ -12,7 +12,7 @@
 
 ## Installieren
 1. Fabric Loader für 1.21.11 installieren (fabricmc.net).
-2. Fabric API (1.21.11) und `freezebeds-1.2.0+mc1.21.11.jar` in `.minecraft/mods` legen.
+2. Fabric API (1.21.11) und `freestreaks-1.3.0+mc1.21.11.jar` in `.minecraft/mods` legen.
 
 ## Benutzen
 - **Rechte Umschalttaste**: Menü (änderbar im Menü unter „Einstellungen“ oder in der Steuerung)
@@ -34,3 +34,5 @@ An den Server gehen deine Spieler-UUID, deine Cosmetics und ein Hash der Minecra
 Der Server prüft nicht, wer eine UUID schickt, er ist also nur für Freunde gedacht.
 
 Manche Minecraft-Server verbieten bestimmte Client-Mods: vorher die Regeln lesen.
+
+Owner: **Asax**

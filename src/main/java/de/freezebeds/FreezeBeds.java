@@ -30,10 +30,14 @@ public class FreezeBeds implements ClientModInitializer {
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menuKey.wasPressed()) {
-                if (client.currentScreen == null) client.setScreen(new FreezeMenuScreen());
+                if (client.currentScreen == null) client.setScreen(new FreezeMenuScreen(null, false));
             }
             Presence.tick(client);
+            HitColor.tick(client);
+            Spotify.tick();
         });
+
+        PauseExtras.register();
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             Tps.reset();

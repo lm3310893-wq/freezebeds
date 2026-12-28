@@ -20,6 +20,11 @@ public class Config {
     // PvP: standardmäßig aus, weil manche Server das verbieten
     public boolean anchorOptimizer = false;
     public boolean crystalOptimizer = false;
+    public boolean hitColorEnabled = false;
+    public int hitColor = 0xFF0000;
+    /** 0 = leicht, 1 = mittel, 2 = stark */
+    public int hitStrength = 1;
+    public boolean showSpotify = false;
     /** Adresse des Freeze-Beds-Servers, z.B. "http://meinserver.de:8787". Leer = aus. */
     public String relayUrl = "";
     /** Slot-Name -> Cosmetic-ID */
