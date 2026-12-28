@@ -35,6 +35,7 @@ public class FreezeBeds implements ClientModInitializer {
             Presence.tick(client);
             HitColor.tick(client);
             Spotify.tick();
+            PvpHud.tick(client);
         });
 
         PauseExtras.register();

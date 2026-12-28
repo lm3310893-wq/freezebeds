@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 
 /** Das Freeze-Tweaks-Menü. */
 public class FreezeMenuScreen extends Screen {
@@ -22,7 +24,7 @@ public class FreezeMenuScreen extends Screen {
     private static final int[] SWATCHES = {0xFF0000, 0xFF7A00, 0xFFE000, 0x20E040, 0x00D8FF, 0x2050FF, 0xB030FF, 0xFF40B0, 0xFFFFFF};
 
     private enum Tab {
-        MODULES("Module"), PVP("PvP"), COSMETICS("Cosmetics"), SPOTIFY("Spotify"), SETTINGS("Einstellungen"), INFO("Info");
+        MODULES("Module"), PVP("PvP"), COSMETICS("Cosmetics"), CRYSTALS("Crystals"), SKIES("Skies"), SPOTIFY("Spotify"), SETTINGS("Einstellungen"), INFO("Info");
 
         final String label;
 
@@ -76,7 +78,7 @@ public class FreezeMenuScreen extends Screen {
         super.render(ctx, mouseX, mouseY, delta);
         areas.clear();
         sliders.clear();
-        boolean big = tab == Tab.COSMETICS;
+        boolean big = tab == Tab.COSMETICS || tab == Tab.CRYSTALS || tab == Tab.SKIES;
         pw = Math.min(big ? 620 : 440, width - 8);
         ph = Math.min(big ? 390 : 250, height - 8);
         px = (width - pw) / 2;
@@ -100,7 +102,7 @@ public class FreezeMenuScreen extends Screen {
                 waitingForKey = false;
                 hitSettings = false;
             });
-            y += 23;
+            y += 22;
         }
 
         int x = px + 100;
@@ -120,16 +122,29 @@ public class FreezeMenuScreen extends Screen {
             case PVP -> {
                 if (hitSettings) hitSettings(ctx, mouseX, mouseY, x, top, w);
                 else {
-                    card(ctx, mouseX, mouseY, x, top, w, "Hit-Color", "Rechtsklick: Farbe einstellen",
+                    int cw = (w - 4) / 2;
+                    int right = x + cw + 4;
+                    card(ctx, mouseX, mouseY, x, top, cw, "Hit-Color", "Rechtsklick: Farbe",
                             () -> c.hitColorEnabled, v -> c.hitColorEnabled = v, () -> hitSettings = true);
-                    card(ctx, mouseX, mouseY, x, top + 40, w, "Anchor-Optimizer", "Anker sofort weg",
+                    card(ctx, mouseX, mouseY, right, top, cw, "Toggle-Sprint", "Immer sprinten",
+                            () -> c.toggleSprint, v -> c.toggleSprint = v, null);
+                    card(ctx, mouseX, mouseY, x, top + 40, cw, "Anchor-Opt.", "Oft verboten!",
                             () -> c.anchorOptimizer, v -> c.anchorOptimizer = v, null);
-                    card(ctx, mouseX, mouseY, x, top + 80, w, "Crystal-Optimizer", "Kristall sofort weg",
+                    card(ctx, mouseX, mouseY, right, top + 40, cw, "Crystal-Opt.", "Oft verboten!",
                             () -> c.crystalOptimizer, v -> c.crystalOptimizer = v, null);
-                    ctx.drawTextWithShadow(textRenderer, "Optimizer: oft verboten!", x + 4, top + 124, 0xFFFFC266);
+                    card(ctx, mouseX, mouseY, x, top + 80, cw, "Keystrokes", "Tasten und CPS",
+                            () -> c.keystrokes, v -> c.keystrokes = v, null);
+                    card(ctx, mouseX, mouseY, right, top + 80, cw, "Rüstung", "Haltbarkeit",
+                            () -> c.armorHud, v -> c.armorHud = v, null);
+                    card(ctx, mouseX, mouseY, x, top + 120, cw, "Totem-Zähler", "Deine Totems",
+                            () -> c.totemCounter, v -> c.totemCounter = v, null);
+                    card(ctx, mouseX, mouseY, right, top + 120, cw, "Low Fire", "Feuer tiefer",
+                            () -> c.lowFire, v -> c.lowFire = v, null);
                 }
             }
             case COSMETICS -> cosmetics(ctx, mouseX, mouseY, x, top, w);
+            case CRYSTALS -> crystals(ctx, mouseX, mouseY, x, top, w);
+            case SKIES -> skies(ctx, mouseX, mouseY, x, top, w);
             case SPOTIFY -> {
                 card(ctx, mouseX, mouseY, x, top, w, "Spotify-Anzeige", "Lied oben rechts",
                         () -> c.showSpotify, v -> c.showSpotify = v, null);
@@ -162,7 +177,7 @@ public class FreezeMenuScreen extends Screen {
                 ctx.getMatrices().scale(2f, 2f);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Asax", 0, 0, 0xFFFFD54F);
                 ctx.getMatrices().popMatrix();
-                ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.4.0 für 1.21.11", mid, top + 76, WHITE);
+                ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.5.0 für 1.21.11", mid, top + 76, WHITE);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Cosmetics sind gratis.", mid, top + 90, GREY);
             }
         }
@@ -237,33 +252,72 @@ public class FreezeMenuScreen extends Screen {
         for (Cosmetic item : Cosmetic.ALL) {
             if (item.slot() == slot) items.add(item);
         }
-        int listTop = top + (oneRow ? 22 : 40);
+        String selected = FreezeBeds.config.cosmetics.get(slot.name());
+        float age = (System.currentTimeMillis() % 3_600_000L) / 50f;
+        grid(ctx, mouseX, mouseY, x, top + (oneRow ? 22 : 40), w, items.size(),
+                i -> items.get(i) == null ? "Keins" : items.get(i).name(),
+                i -> items.get(i) == null ? selected == null : items.get(i).id().equals(selected),
+                (i, x1, y1, x2, y2, hover) -> Mannequin.card(ctx, x1, y1, x2, y2, slot, items.get(i), hover ? age : 8f),
+                i -> wear(items.get(i)));
+    }
+
+    private void crystals(DrawContext ctx, int mouseX, int mouseY, int x, int top, int w) {
+        List<CrystalStyle> items = CrystalStyle.ALL;
+        String selected = FreezeBeds.config.crystalStyle;
+        float age = (System.currentTimeMillis() % 3_600_000L) / 50f;
+        // Eintrag 0 ist der normale Kristall
+        grid(ctx, mouseX, mouseY, x, top, w, items.size() + 1,
+                i -> i == 0 ? "Vanilla" : items.get(i - 1).name(),
+                i -> i == 0 ? CrystalStyle.byId(selected) == null : items.get(i - 1).id().equals(selected),
+                (i, x1, y1, x2, y2, hover) -> Cards.crystal(ctx, x1, y1, x2, y2, i == 0 ? null : items.get(i - 1),
+                        hover ? age : 12f),
+                i -> {
+                    FreezeBeds.config.crystalStyle = i == 0 ? "" : items.get(i - 1).id();
+                    FreezeBeds.config.save();
+                });
+    }
+
+    private void skies(DrawContext ctx, int mouseX, int mouseY, int x, int top, int w) {
+        List<SkyStyle> items = SkyStyle.ALL;
+        String selected = FreezeBeds.config.sky;
+        grid(ctx, mouseX, mouseY, x, top, w, items.size() + 1,
+                i -> i == 0 ? "Vanilla" : items.get(i - 1).name,
+                i -> i == 0 ? SkyStyle.byId(selected) == null : items.get(i - 1).id.equals(selected),
+                (i, x1, y1, x2, y2, hover) -> Cards.sky(ctx, x1, y1, x2, y2, i == 0 ? null : items.get(i - 1)),
+                i -> {
+                    FreezeBeds.config.sky = i == 0 ? "" : items.get(i - 1).id;
+                    FreezeBeds.config.save();
+                });
+    }
+
+    private interface Picture {
+        void draw(int index, int x1, int y1, int x2, int y2, boolean hover);
+    }
+
+    /** Kartenraster mit Bild, Name und Markierung; blättert zeilenweise. */
+    private void grid(DrawContext ctx, int mouseX, int mouseY, int x, int listTop, int w, int count,
+                      IntFunction<String> names, IntPredicate isSelected, Picture picture, IntConsumer pick) {
         int areaW = w - 8;
         int areaH = py + ph - 9 - listTop;
         int cols = Math.max(2, Math.min(4, areaW / 105));
-        int rows = Math.max(1, Math.min(3, areaH / 110));
+        int rows = Math.max(1, Math.min(3, areaH / 100));
         int cw = areaW / cols;
         int ch = areaH / rows;
-        int total = (items.size() + cols - 1) / cols;
+        int total = (count + cols - 1) / cols;
         maxScroll = Math.max(0, total - rows);
         scroll = Math.max(0, Math.min(scroll, maxScroll));
-
-        String selected = FreezeBeds.config.cosmetics.get(slot.name());
-        float age = (System.currentTimeMillis() % 3_600_000L) / 50f;
-        for (int i = scroll * cols; i < Math.min(items.size(), (scroll + rows) * cols); i++) {
-            Cosmetic item = items.get(i);
+        for (int i = scroll * cols; i < Math.min(count, (scroll + rows) * cols); i++) {
+            int index = i;
             int cx = x + (i % cols) * cw;
             int cy = listTop + (i / cols - scroll) * ch;
-            boolean active = item == null ? selected == null : item.id().equals(selected);
+            boolean active = isSelected.test(i);
             boolean hover = over(mouseX, mouseY, cx, cy, cw - 4, ch - 4);
             Ice.slab(ctx, cx, cy, cw - 4, ch - 4, active ? 0xFF2F80BC : hover ? 0xFF24598A : 0xFF173A5C,
                     active ? 0xFF164A74 : 0xFF081628, active ? 0xFFFFFFFF : 0xFF3E7CA8);
-            String name = item == null ? "Keins" : item.name();
-            ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(name, cw - 10), cx + (cw - 4) / 2,
-                    cy + 6, active ? 0xFFFFE9A8 : WHITE);
-            // Nur die Karte unter der Maus bewegt sich
-            Mannequin.card(ctx, cx + 3, cy + 18, cx + cw - 7, cy + ch - 7, slot, item, hover ? age : 8f);
-            areas.add(new Area(cx, cy, cw - 4, ch - 4, () -> wear(item), null));
+            ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(names.apply(i), cw - 10),
+                    cx + (cw - 4) / 2, cy + 6, active ? 0xFFFFE9A8 : WHITE);
+            picture.draw(i, cx + 4, cy + 18, cx + cw - 8, cy + ch - 8, hover);
+            areas.add(new Area(cx, cy, cw - 4, ch - 4, () -> pick.accept(index), null));
         }
         if (maxScroll > 0) {
             int track = rows * ch - 4;
@@ -360,7 +414,7 @@ public class FreezeMenuScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-        if (tab == Tab.COSMETICS) {
+        if (tab == Tab.COSMETICS || tab == Tab.CRYSTALS || tab == Tab.SKIES) {
             scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.signum(vertical)));
             return true;
         }

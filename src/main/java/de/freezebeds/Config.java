@@ -25,6 +25,13 @@ public class Config {
     /** 0 = leicht, 1 = mittel, 2 = stark */
     public int hitStrength = 1;
     public boolean showSpotify = false;
+    public boolean toggleSprint = false;
+    public boolean keystrokes = false;
+    public boolean armorHud = false;
+    public boolean totemCounter = false;
+    public boolean lowFire = false;
+    public String crystalStyle = "";
+    public String sky = "";
     /** Adresse des Freeze-Beds-Servers, z.B. "http://meinserver.de:8787". Leer = aus. */
     public String relayUrl = "";
     /** Slot-Name -> Cosmetic-ID */

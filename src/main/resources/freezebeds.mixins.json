@@ -5,13 +5,16 @@
   "client": [
     "ButtonMixin",
     "ClickableWidgetAccessor",
+    "EndCrystalRendererMixin",
     "EntityRendererMixin",
+    "FireOverlayMixin",
     "InteractionManagerMixin",
     "LogoDrawerMixin",
     "NetworkHandlerMixin",
     "OverlayTextureAccessor",
     "PlayerListHudMixin",
     "ScreenMixin",
+    "SkyRenderingMixin",
     "SplashOverlayAccessor",
     "SplashOverlayMixin"
   ],

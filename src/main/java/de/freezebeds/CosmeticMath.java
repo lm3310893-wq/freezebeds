@@ -65,7 +65,7 @@ public final class CosmeticMath {
         }
     }
 
-    private static void part(Matrix4f base, Cosmetic.Part p, Sink out) {
+    static void part(Matrix4f base, Cosmetic.Part p, Sink out) {
         Matrix4f m = base;
         if (p.rx() != 0 || p.ry() != 0 || p.rz() != 0) {
             m = new Matrix4f(base);

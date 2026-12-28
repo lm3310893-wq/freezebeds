@@ -29,6 +29,7 @@ public final class Hud {
         }
 
         if (c.showSpotify) Spotify.render(ctx, mc);
+        PvpHud.render(ctx, mc);
 
         int y = 4;
         for (String line : lines) {
