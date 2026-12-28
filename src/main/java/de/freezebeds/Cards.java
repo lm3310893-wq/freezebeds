@@ -62,7 +62,16 @@ public final class Cards {
         float[] p = f.p();
         float ax = (p[3] - p[0]) / 64, ay = (p[4] - p[1]) / 64;
         float bx = (p[9] - p[0]) / 64, by = (p[10] - p[1]) / 64;
-        if (Math.abs(ax * by - ay * bx) < 1e-5f) return;
+        float det = ax * by - ay * bx;
+        if (Math.abs(det) < 1e-5f) return;
+        if (det < 0) {
+            // Minecraft zeichnet gespiegelte Flächen nicht: Achsen tauschen
+            float tx = ax, ty = ay;
+            ax = bx;
+            ay = by;
+            bx = tx;
+            by = ty;
+        }
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().mul(new Matrix3x2f(ax, ay, bx, by, p[0], p[1]));
         ctx.fill(0, 0, 64, 64, f.color());

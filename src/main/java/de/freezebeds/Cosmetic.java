@@ -2,6 +2,7 @@ package de.freezebeds;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Alle Cosmetics als 3D-Quader in Pixeln des Spielermodells
@@ -10,7 +11,7 @@ import java.util.List;
  */
 public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
     public enum Slot {
-        HAT("Hüte"), FACE("Gesicht"), NECK("Körper"), CAPE("Umhänge"), WINGS("Flügel"), AURA("Auren"), PET("Tiere"), BOOTS("Boots");
+        HAT("Hüte"), FACE("Gesicht"), NECK("Körper"), CAPE("Capes"), WINGS("Flügel"), AURA("Auren"), PET("Tiere"), BOOTS("Boots");
 
         public final String label;
 
@@ -235,6 +236,70 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
         pets();
         boots();
         variants();
+        legends();
+        petVariants();
+    }
+
+    // ---------------------------------------------------------------- Gold-Capes (# = Motiv, + = Rand)
+
+    private static void legend(String id, String name, int base, int motif, String... middle) {
+        String[] art = new String[16];
+        art[0] = "++++++++++";
+        art[15] = "++++++++++";
+        for (int i = 0; i < 14; i++) {
+            String line = i < middle.length && !middle[i].isEmpty() ? middle[i] : "........";
+            art[i + 1] = "+" + line + "+";
+        }
+        cape("leg_" + id, name, base, motif, 0xFFFFC52E, art);
+    }
+
+    private static void legends() {
+        legend("dragon", "Drachenkönig", 0xFF1A0A0A, 0xFFFF4A2A,
+                "", "#......#", "##....##", ".##..##.", ".######.", "##.##.##", "########", ".######.",
+                "..####..", "..#..#..", "...##...");
+        legend("phoenix", "Phönixkönig", 0xFF2A0C04, 0xFFFF9A1A,
+                "", "#......#", "#......#", "##.##.##", "########", ".######.", "..####..", "...##...",
+                "..####..", ".#.##.#.", "#..##..#", "...##...");
+        legend("crown", "Königscape", 0xFF3A0F5C, 0xFFFFE066,
+                "", "", "", "#..##..#", "##.##.##", "########", "########", "", "########", "",
+                "...##...", "..####..", "...##...");
+        legend("wolf", "Frostwolf", 0xFF0A1A38, 0xFFE8F6FF,
+                "", "#......#", "##....##", "###..###", "########", "#..##..#", "########", "###..###",
+                ".##..##.", "..####..", "...##...");
+        legend("galaxy", "Sternenherrscher", 0xFF0C0626, 0xFFB9A6FF,
+                "...#....", ".......#", "..##....", ".####...", "######..", ".####...", "..##..#.", "......##",
+                ".#.....#", "....##..", "...####.", "....##..", ".#......");
+        legend("skull", "Schattenschädel", 0xFF101014, 0xFFF2F2F2,
+                "", "", "..####..", ".######.", "########", "#..##..#", "#..##..#", "########", ".##..##.",
+                "..####..", "..#.#.#.");
+        legend("sword", "Goldklinge", 0xFF0E2A44, 0xFF9FEAFF,
+                "...##...", "...##...", "...##...", "...##...", "...##...", "...##...", "...##...", "...##...",
+                "########", "...##...", "...##...", "..####..");
+        legend("freeze", "Freeze Legende", 0xFF0B3A66, 0xFFFFFFFF,
+                "", "...##...", ".#.##.#.", "..####..", "########", "..####..", ".#.##.#.", "...##...", "",
+                ".######.", ".##.....", ".#####..", ".##.....", ".##.....");
+    }
+
+    private static void petVariants() {
+        for (Hue h : HUES) {
+            int light = 0xFF000000 | h.light, mid = 0xFF000000 | h.mid, dark = 0xFF000000 | h.dark;
+            recolor("pet_dragon", "v_pdragon_" + h.id, h.prefix + "-Baby",
+                    Map.of(0xFF4FB8F0, mid, 0xFF6FCBFF, light, 0xC0BDEBFF, 0xC0000000 | h.light, 0xFF0B1F3A, dark));
+            recolor("pet_fox", "v_pfox_" + h.id, h.prefix + "fuchs",
+                    Map.of(0xFFF4F8FF, mid, 0xFFFFFFFF, light, 0xFFE6EEF8, light, 0xFFD8E6F5, dark, 0xFF2E86C1, dark));
+            recolor("pet_slime", "v_pcube_" + h.id, h.prefix + "würfel",
+                    Map.of(0x808FE3FF, 0x80000000 | h.mid, 0xE0E8FBFF, 0xE0000000 | h.light, 0xFF10324E, dark));
+        }
+    }
+
+    private static void recolor(String source, String id, String name, Map<Integer, Integer> colors) {
+        Cosmetic c = byId(source);
+        B b = new B();
+        for (Part p : c.parts()) {
+            b.parts.add(new Part(p.x1(), p.y1(), p.z1(), p.x2(), p.y2(), p.z2(),
+                    colors.getOrDefault(p.color(), p.color()), p.rx(), p.ry(), p.rz(), p.px(), p.py(), p.pz()));
+        }
+        add(id, name, c.slot(), b);
     }
 
     // ---------------------------------------------------------------- Boots (rechtes Bein, links wird gespiegelt)

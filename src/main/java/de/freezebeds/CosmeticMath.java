@@ -20,7 +20,12 @@ public final class CosmeticMath {
     }
 
     /** base = Matrix des Körperteils (Kopf oder Körper). speed = Laufgeschwindigkeit 0..1 */
-    public static void emit(Cosmetic c, Matrix4f base, float age, float speed, Sink out) {
+    public static void emit(Cosmetic c, Matrix4f base, float age, float speed, Sink raw) {
+        // Gold-Capes und Gold-Flügel: ein Glanz läuft darüber
+        boolean shine = (c.slot() == Cosmetic.Slot.CAPE || c.slot() == Cosmetic.Slot.WINGS)
+                && Rarity.of(c) == Rarity.GOLD;
+        Sink out = !shine ? raw : (x, y, z, color) -> raw.vertex(x, y, z,
+                lighten(color, (float) Math.pow(Math.max(0, Math.sin(age * 0.12f - y * 5 - x * 3)), 6) * 0.6f));
         switch (c.slot()) {
             case WINGS -> {
                 float flap = 24 + (float) Math.sin(age * 0.14f) * (14 + speed * 10);
@@ -114,6 +119,14 @@ public final class CosmeticMath {
             m.transformPosition(p[i], p[i + 1], p[i + 2], v);
             out.vertex(v.x, v.y, v.z, color);
         }
+    }
+
+    private static int lighten(int argb, float f) {
+        int r = (argb >> 16) & 255, g = (argb >> 8) & 255, b = argb & 255;
+        r += (int) ((255 - r) * f);
+        g += (int) ((255 - g) * f);
+        b += (int) ((255 - b) * f);
+        return (argb & 0xFF000000) | (r << 16) | (g << 8) | b;
     }
 
     private static int shade(int argb, float f) {

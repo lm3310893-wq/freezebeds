@@ -166,7 +166,16 @@ public final class Mannequin {
     private static void quad(DrawContext ctx, float[] p0, float[] p1, float[] p3, int w, int h, Runnable paint) {
         float ax = (p1[0] - p0[0]) / w, ay = (p1[1] - p0[1]) / w;
         float bx = (p3[0] - p0[0]) / h, by = (p3[1] - p0[1]) / h;
-        if (Math.abs(ax * by - ay * bx) < 1e-5f) return; // genau von der Seite gesehen
+        float det = ax * by - ay * bx;
+        if (Math.abs(det) < 1e-5f) return; // genau von der Seite gesehen
+        if (det < 0) {
+            // Minecraft zeichnet gespiegelte Flächen nicht: Achsen tauschen (nur bei einfarbigen Quadraten)
+            float tx = ax, ty = ay;
+            ax = bx;
+            ay = by;
+            bx = tx;
+            by = ty;
+        }
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().mul(new Matrix3x2f(ax, ay, bx, by, p0[0], p0[1]));
         paint.run();

@@ -9,6 +9,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Random;
@@ -189,7 +190,7 @@ public class FreezeMenuScreen extends Screen {
                 ctx.getMatrices().scale(2f, 2f);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Asax", 0, 0, 0xFFFFD54F);
                 ctx.getMatrices().popMatrix();
-                ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.6.0 für 1.21.11", mid, top + 76, WHITE);
+                ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.7.0 für 1.21.11", mid, top + 76, WHITE);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Cosmetics sind gratis.", mid, top + 90, GREY);
             }
         }
@@ -244,10 +245,9 @@ public class FreezeMenuScreen extends Screen {
         sliders.add(new Slider(sx, y, sw, v -> c.hitColor = (c.hitColor & ~(255 << shift)) | (v << shift)));
     }
 
-    private static final Cosmetic.Slot[] CATEGORIES = {Cosmetic.Slot.CAPE, Cosmetic.Slot.HAT, Cosmetic.Slot.WINGS,
-            Cosmetic.Slot.BOOTS, Cosmetic.Slot.PET, Cosmetic.Slot.FACE, Cosmetic.Slot.NECK, Cosmetic.Slot.AURA};
+    private static final Cosmetic.Slot[] CATEGORIES = {Cosmetic.Slot.CAPE, Cosmetic.Slot.WINGS, Cosmetic.Slot.BOOTS,
+            Cosmetic.Slot.PET, Cosmetic.Slot.HAT, Cosmetic.Slot.FACE, Cosmetic.Slot.NECK, Cosmetic.Slot.AURA};
     private static final int PURPLE = 0xFF8A5CF0;
-    private static final int ORANGE = 0xFFD98A3A;
 
     /** Eigenes, großes Fenster: links die Figur, rechts Kategorien und Karten. */
     private void cosmeticsWindow(DrawContext ctx, int mouseX, int mouseY) {
@@ -337,11 +337,10 @@ public class FreezeMenuScreen extends Screen {
         }
 
         // ---- Karten
-        List<Cosmetic> items = new ArrayList<>();
-        items.add(null);
-        for (Cosmetic item : Cosmetic.ALL) {
-            if (item.slot() == slot) items.add(item);
-        }
+        // erst Gold, dann Lila, Blau, Grün
+        List<Cosmetic> items = new ArrayList<>(Cosmetic.ALL.stream().filter(item -> item.slot() == slot)
+                .sorted(Comparator.comparing(Rarity::of)).toList());
+        items.add(0, null);
         String selected = c.cosmetics.get(slot.name());
         float age = (System.currentTimeMillis() % 3_600_000L) / 50f;
         int listTop = top + 37;
@@ -361,9 +360,11 @@ public class FreezeMenuScreen extends Screen {
             int w = cw - 4, h = ch - 4;
             boolean active = item == null ? selected == null : item.id().equals(selected);
             boolean hover = over(mouseX, mouseY, cx, cy, w, h);
-            int border = active ? 0xFFFFFFFF : item == null ? 0xFF3A3646 : hover ? 0xFFFFC070 : ORANGE;
-            Ice.round(ctx, cx, cy, w, h, 6, active ? 0xFF2D2148 : 0xFF17141F,
-                    active ? 0xFF5A3A8A : item == null ? 0xFF121018 : hover ? 0xFF6A4320 : 0xFF46301A, border);
+            Rarity rarity = item == null ? null : Rarity.of(item);
+            int border = active ? 0xFFFFFFFF : rarity == null ? 0xFF3A3646 : rarity.border;
+            Ice.round(ctx, cx, cy, w, h, 6, hover ? 0xFF2A2636 : 0xFF17141F,
+                    rarity == null ? 0xFF121018 : rarity.glow, border);
+            if (active) ctx.drawTextWithShadow(textRenderer, "✔", cx + 4, cy + 4, 0xFFFFFFFF);
             String name = item == null ? "Nichts" : item.name();
             if (item == null) {
                 ctx.getMatrices().pushMatrix();
@@ -373,7 +374,7 @@ public class FreezeMenuScreen extends Screen {
                 ctx.getMatrices().popMatrix();
             } else {
                 ctx.enableScissor(cx + 2, cy + 2, cx + w - 2, cy + h - 12);
-                Mannequin.item(ctx, cx + 6, cy + 6, cx + w - 6, cy + h - 15, item, hover ? age : 8f);
+                Mannequin.item(ctx, cx + 6, cy + 6, cx + w - 6, cy + h - 15, item, hover || rarity == Rarity.GOLD ? age : 8f);
                 ctx.disableScissor();
             }
             // lange Namen verkleinern statt abschneiden
@@ -381,7 +382,7 @@ public class FreezeMenuScreen extends Screen {
             ctx.getMatrices().pushMatrix();
             ctx.getMatrices().translate(cx + w / 2f, cy + h - 10);
             ctx.getMatrices().scale(small, small);
-            ctx.drawCenteredTextWithShadow(textRenderer, name, 0, 0, active ? 0xFFFFE9A8 : 0xFFD8D4E4);
+            ctx.drawCenteredTextWithShadow(textRenderer, name, 0, 0, active ? 0xFFFFFFFF : rarity == null ? 0xFFD8D4E4 : rarity.border);
             ctx.getMatrices().popMatrix();
             areas.add(new Area(cx, cy, w, h, () -> wear(item), null));
         }
