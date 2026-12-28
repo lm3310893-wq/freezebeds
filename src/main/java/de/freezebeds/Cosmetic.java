@@ -129,15 +129,15 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
         for (int i = 0; i < upper.length; i++) {
             float y = -8 + i * 1.3f;
             b.box(1, y, 0, 1 + upper[i], y + 1.3f, 0.5f, rim);
-            if (i > 0 && i < upper.length - 1) b.box(2, y, -0.1f, upper[i] - 0.5f, y + 1.3f, 0.6f, fill);
+            if (i > 0 && i < upper.length - 1) b.box(2, y, -0.5f, upper[i] - 0.5f, y + 1.3f, 1.0f, fill);
         }
         float[] lower = {7, 8.5f, 8, 6.5f, 4};
         for (int i = 0; i < lower.length; i++) {
             float y = 2.6f + i * 1.3f;
             b.box(1, y, 0, 1 + lower[i], y + 1.3f, 0.5f, rim);
-            if (i < lower.length - 1) b.box(2, y, -0.1f, lower[i] - 0.4f, y + 1.3f, 0.6f, fill);
+            if (i < lower.length - 1) b.box(2, y, -0.5f, lower[i] - 0.4f, y + 1.3f, 1.0f, fill);
         }
-        b.box(8, -5, -0.2f, 10, -3, 0.7f, dot).box(5, 4.5f, -0.2f, 6.5f, 6, 0.7f, dot);
+        b.box(8, -5, -0.8f, 10, -3, 1.3f, dot).box(5, 4.5f, -0.8f, 6.5f, 6, 1.3f, dot);
         return b;
     }
 

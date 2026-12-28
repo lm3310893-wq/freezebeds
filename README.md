@@ -1,4 +1,4 @@
-# ❄ Free Streaks (Fabric, Minecraft 1.21.11)
+# ❄ Freeze Tweaks (Fabric, Minecraft 1.21.11)
 
 **Stand:** Noch nicht im Spiel getestet. Bei Fehlern die `latest.log` schicken.
 
@@ -12,7 +12,7 @@
 
 ## Installieren
 1. Fabric Loader für 1.21.11 installieren (fabricmc.net).
-2. Fabric API (1.21.11) und `freestreaks-1.3.0+mc1.21.11.jar` in `.minecraft/mods` legen.
+2. Fabric API (1.21.11) und `freezetweaks-1.4.0+mc1.21.11.jar` in `.minecraft/mods` legen.
 
 ## Benutzen
 - **Rechte Umschalttaste**: Menü (änderbar im Menü unter „Einstellungen“ oder in der Steuerung)

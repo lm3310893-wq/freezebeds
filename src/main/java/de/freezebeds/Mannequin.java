@@ -22,13 +22,49 @@ public final class Mannequin {
 
     private record Face(float depth, Runnable paint) {}
 
+    /** Figur mit allem, was gerade ausgewählt ist (ganzer Körper). */
     public static void draw(DrawContext ctx, int x1, int y1, int x2, int y2, float spin) {
+        List<Cosmetic> worn = new ArrayList<>();
+        for (String id : FreezeBeds.config.cosmetics.values()) {
+            Cosmetic c = Cosmetic.byId(id);
+            if (c != null) worn.add(c);
+        }
+        float scale = Math.min((y2 - y1) / 44f, (x2 - x1) / 34f);
+        float age = (System.currentTimeMillis() % 3_600_000L) / 50f;
+        render(ctx, (x1 + x2) / 2f, (y1 + y2) / 2f - 6 * scale, scale, spin, worn, age);
+    }
+
+    /** Bildkarte: Ausschnitt passend zur Kategorie, mit genau einem Teil (oder keinem). */
+    public static void card(DrawContext ctx, int x1, int y1, int x2, int y2, Cosmetic.Slot slot, Cosmetic item,
+                            float age) {
+        // {Breite, Höhe, Mitte x, Mitte y} des Ausschnitts in Modellpixeln
+        float[] view = switch (slot) {
+            case HAT -> new float[]{20, 22, 0, -6};
+            case FACE -> new float[]{15, 17, 0, -2};
+            case NECK -> new float[]{22, 24, 0, 4};
+            case CAPE -> new float[]{22, 28, 0, 6};
+            case WINGS -> new float[]{40, 34, 0, 2};
+            case AURA -> new float[]{32, 36, 0, 8};
+            case PET -> new float[]{19, 19, -3, -3};
+        };
+        boolean back = slot == Cosmetic.Slot.CAPE || slot == Cosmetic.Slot.WINGS
+                || (item != null && (item.id().equals("backpack") || item.id().equals("icesword")));
+        // Flügel genau von hinten: dann sind beide Seiten gleich gut zu sehen
+        float spin = slot == Cosmetic.Slot.WINGS ? 180 : back ? 200 : 25;
+        float scale = Math.min((x2 - x1) / view[0], (y2 - y1) / view[1]);
+        float shift = back ? -view[2] : view[2];
+        ctx.enableScissor(x1, y1, x2, y2);
+        render(ctx, (x1 + x2) / 2f - shift * scale, (y1 + y2) / 2f - view[3] * scale, scale, spin,
+                item == null ? List.of() : List.of(item), age);
+        ctx.disableScissor();
+    }
+
+    private static void render(DrawContext ctx, float cx, float cy, float scale, float spin, List<Cosmetic> worn,
+                               float age) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (skin == null) skin = mc.getSkinProvider().supplySkinTextures(mc.getGameProfile(), false);
         Identifier texture = skin.get().body().texturePath();
 
-        float scale = Math.min((y2 - y1) / 44f, (x2 - x1) / 34f);
-        float cx = (x1 + x2) / 2f, cy = (y1 + y2) / 2f - 6 * scale;
         double a = Math.toRadians(spin);
         float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
         List<Face> faces = new ArrayList<>();
@@ -46,20 +82,24 @@ public final class Mannequin {
         box(ctx, faces, project, texture, -4, 12, -2, 4, 12, 4, 0, 16, 0);
         box(ctx, faces, project, texture, 0, 12, -2, 4, 12, 4, 16, 48, 0);
 
-        float age = (System.currentTimeMillis() % 3_600_000L) / 50f;
-        for (String id : FreezeBeds.config.cosmetics.values()) {
-            Cosmetic c = Cosmetic.byId(id);
-            if (c == null) continue;
-            List<float[]> points = new ArrayList<>(4);
+        for (Cosmetic c : worn) {
+            List<float[]> quads = new ArrayList<>();
+            List<Integer> colors = new ArrayList<>();
             CosmeticMath.emit(c, new Matrix4f(), age, 0f, (x, y, z, color) -> {
-                points.add(project.apply(x * 16, y * 16, z * 16));
-                if (points.size() == 4) {
-                    float[] p0 = points.get(0), p1 = points.get(1), p2 = points.get(2), p3 = points.get(3);
-                    faces.add(new Face((p0[2] + p1[2] + p2[2] + p3[2]) / 4,
-                            () -> quad(ctx, p0, p1, p3, 64, 64, () -> ctx.fill(0, 0, 64, 64, color))));
-                    points.clear();
-                }
+                quads.add(project.apply(x * 16, y * 16, z * 16));
+                if (quads.size() % 4 == 0) colors.add(color);
             });
+            for (int i = 0; i < colors.size(); i++) {
+                float[] p0 = quads.get(i * 4), p1 = quads.get(i * 4 + 1), p2 = quads.get(i * 4 + 2),
+                        p3 = quads.get(i * 4 + 3);
+                // Rückseiten weglassen. Der gespiegelte linke Flügel dreht den Umlaufsinn um.
+                boolean mirrored = c.slot() == Cosmetic.Slot.WINGS && i >= colors.size() / 2;
+                float turn = (p1[0] - p0[0]) * (p3[1] - p0[1]) - (p1[1] - p0[1]) * (p3[0] - p0[0]);
+                if (mirrored ? turn <= 0 : turn >= 0) continue;
+                int color = colors.get(i);
+                faces.add(new Face((p0[2] + p1[2] + p2[2] + p3[2]) / 4,
+                        () -> quad(ctx, p0, p1, p3, 64, 64, () -> ctx.fill(0, 0, 64, 64, color))));
+            }
         }
 
         faces.sort(Comparator.comparingDouble((Face f) -> f.depth()).reversed());
@@ -85,6 +125,8 @@ public final class Mannequin {
 
     private static void face(DrawContext ctx, List<Face> faces, Identifier texture,
                              float[] p0, float[] p1, float[] p3, int u, int v, int w, int h) {
+        // Nur Seiten zeichnen, die zum Betrachter zeigen
+        if ((p1[0] - p0[0]) * (p3[1] - p0[1]) - (p1[1] - p0[1]) * (p3[0] - p0[0]) <= 0) return;
         float depth = (p1[2] + p3[2]) / 2;
         faces.add(new Face(depth, () -> quad(ctx, p0, p1, p3, w, h, () ->
                 ctx.drawTexture(RenderPipelines.GUI_TEXTURED, texture, 0, 0, u, v, w, h, 64, 64))));

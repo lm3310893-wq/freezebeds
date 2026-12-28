@@ -2,9 +2,9 @@ plugins {
     id 'net.fabricmc.fabric-loom-remap' version '1.14-SNAPSHOT'
 }
 
-version = '1.3.0+mc1.21.11'
+version = '1.4.0+mc1.21.11'
 group = 'de.freezebeds'
-base { archivesName = 'freestreaks' }
+base { archivesName = 'freezetweaks' }
 
 dependencies {
     minecraft 'com.mojang:minecraft:1.21.11'

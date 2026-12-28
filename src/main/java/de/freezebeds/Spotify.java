@@ -49,11 +49,11 @@ public final class Spotify {
                 } catch (IOException ignored) {
                     // Prozess wurde beendet
                 }
-            }, "FreeStreaks-Spotify");
+            }, "FreezeTweaks-Spotify");
             reader.setDaemon(true);
             reader.start();
         } catch (IOException e) {
-            System.err.println("[FreeStreaks] Spotify-Anzeige nicht möglich: " + e);
+            System.err.println("[FreezeTweaks] Spotify-Anzeige nicht möglich: " + e);
         }
     }
 

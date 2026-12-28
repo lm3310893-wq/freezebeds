@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "freezebeds",
   "version": "${version}",
-  "name": "Free Streaks",
+  "name": "Freeze Tweaks",
   "description": "Winter-Client: Right-Shift-Menü, HUD, FPS-Optimizer, gratis Cosmetics.",
   "authors": ["Asax"],
   "environment": "client",
