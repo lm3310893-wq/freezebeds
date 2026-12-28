@@ -29,34 +29,72 @@ public final class Mannequin {
             Cosmetic c = Cosmetic.byId(id);
             if (c != null) worn.add(c);
         }
-        float scale = Math.min((y2 - y1) / 44f, (x2 - x1) / 34f);
+        float scale = Math.min((y2 - y1) / 44f, (x2 - x1) / 40f);
         float age = (System.currentTimeMillis() % 3_600_000L) / 50f;
         render(ctx, (x1 + x2) / 2f, (y1 + y2) / 2f - 6 * scale, scale, spin, worn, age);
     }
 
-    /** Bildkarte: Ausschnitt passend zur Kategorie, mit genau einem Teil (oder keinem). */
-    public static void card(DrawContext ctx, int x1, int y1, int x2, int y2, Cosmetic.Slot slot, Cosmetic item,
-                            float age) {
-        // {Breite, Höhe, Mitte x, Mitte y} des Ausschnitts in Modellpixeln
-        float[] view = switch (slot) {
-            case HAT -> new float[]{20, 22, 0, -6};
-            case FACE -> new float[]{15, 17, 0, -2};
-            case NECK -> new float[]{22, 24, 0, 4};
-            case CAPE -> new float[]{22, 28, 0, 6};
-            case WINGS -> new float[]{40, 34, 0, 2};
-            case AURA -> new float[]{32, 36, 0, 8};
-            case PET -> new float[]{19, 19, -3, -3};
+    /** Bildkarte: nur das Teil selbst, passend eingepasst. */
+    public static void item(DrawContext ctx, int x1, int y1, int x2, int y2, Cosmetic item, float age) {
+        boolean back = item.slot() == Cosmetic.Slot.CAPE || item.slot() == Cosmetic.Slot.WINGS
+                || item.id().equals("backpack") || item.id().equals("icesword");
+        float spin = item.slot() == Cosmetic.Slot.WINGS || item.slot() == Cosmetic.Slot.CAPE ? 180 : back ? 200 : 28;
+        Projection flat = projection(0, 0, 1, spin, item.slot() == Cosmetic.Slot.AURA ? 0.3f : 0.2f);
+        // Größe einmal in Ruhe messen, damit die Karte bei Bewegung nicht wackelt
+        float[] box = {1e9f, 1e9f, -1e9f, -1e9f};
+        CosmeticMath.emit(item, new Matrix4f(), 8f, 0f, (x, y, z, color) -> {
+            float[] p = flat.apply(x * 16, y * 16, z * 16);
+            box[0] = Math.min(box[0], p[0]);
+            box[1] = Math.min(box[1], p[1]);
+            box[2] = Math.max(box[2], p[0]);
+            box[3] = Math.max(box[3], p[1]);
+        });
+        float scale = Math.min((x2 - x1) / Math.max(5, box[2] - box[0]), (y2 - y1) / Math.max(5, box[3] - box[1]));
+        float cx = (x1 + x2) / 2f - (box[0] + box[2]) / 2 * scale;
+        float cy = (y1 + y2) / 2f - (box[1] + box[3]) / 2 * scale;
+        List<Face> faces = new ArrayList<>();
+        Projection project = projection(cx, cy, scale, spin, item.slot() == Cosmetic.Slot.AURA ? 0.3f : 0.2f);
+        addCosmetic(ctx, faces, project, item, age, false);
+        paint(faces);
+    }
+
+    private static Projection projection(float cx, float cy, float scale, float spin, float tilt) {
+        double a = Math.toRadians(spin);
+        float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
+        // Modell (Pixel) -> {Bildschirm x, y, Tiefe}
+        return (x, y, z) -> {
+            float rx = x * cos + z * sin, rz = -x * sin + z * cos;
+            return new float[]{cx + rx * scale, cy + (y - rz * tilt) * scale, rz + y * tilt};
         };
-        boolean back = slot == Cosmetic.Slot.CAPE || slot == Cosmetic.Slot.WINGS
-                || (item != null && (item.id().equals("backpack") || item.id().equals("icesword")));
-        // Flügel genau von hinten: dann sind beide Seiten gleich gut zu sehen
-        float spin = slot == Cosmetic.Slot.WINGS ? 180 : back ? 200 : 25;
-        float scale = Math.min((x2 - x1) / view[0], (y2 - y1) / view[1]);
-        float shift = back ? -view[2] : view[2];
-        ctx.enableScissor(x1, y1, x2, y2);
-        render(ctx, (x1 + x2) / 2f - shift * scale, (y1 + y2) / 2f - view[3] * scale, scale, spin,
-                item == null ? List.of() : List.of(item), age);
-        ctx.disableScissor();
+    }
+
+    private static void addCosmetic(DrawContext ctx, List<Face> faces, Projection project, Cosmetic c, float age,
+                                    boolean walking) {
+        List<float[]> quads = new ArrayList<>();
+        List<Integer> colors = new ArrayList<>();
+        CosmeticMath.Sink sink = (x, y, z, color) -> {
+            quads.add(project.apply(x * 16, y * 16, z * 16));
+            if (quads.size() % 4 == 0) colors.add(color);
+        };
+        if (walking) CosmeticMath.walkingPet(c, new Matrix4f(), age, 0f, 0f, sink);
+        else CosmeticMath.emit(c, new Matrix4f(), age, 0f, sink);
+        boolean twoSides = c.slot() == Cosmetic.Slot.WINGS || c.slot() == Cosmetic.Slot.BOOTS;
+        for (int i = 0; i < colors.size(); i++) {
+            float[] p0 = quads.get(i * 4), p1 = quads.get(i * 4 + 1), p2 = quads.get(i * 4 + 2),
+                    p3 = quads.get(i * 4 + 3);
+            // Rückseiten weglassen. Die gespiegelte linke Hälfte dreht den Umlaufsinn um.
+            boolean mirrored = twoSides && i >= colors.size() / 2;
+            float turn = (p1[0] - p0[0]) * (p3[1] - p0[1]) - (p1[1] - p0[1]) * (p3[0] - p0[0]);
+            if (mirrored ? turn <= 0 : turn >= 0) continue;
+            int color = colors.get(i);
+            faces.add(new Face((p0[2] + p1[2] + p2[2] + p3[2]) / 4,
+                    () -> quad(ctx, p0, p1, p3, 64, 64, () -> ctx.fill(0, 0, 64, 64, color))));
+        }
+    }
+
+    private static void paint(List<Face> faces) {
+        faces.sort(Comparator.comparingDouble((Face f) -> f.depth()).reversed());
+        faces.forEach(f -> f.paint().run());
     }
 
     private static void render(DrawContext ctx, float cx, float cy, float scale, float spin, List<Cosmetic> worn,
@@ -65,14 +103,8 @@ public final class Mannequin {
         if (skin == null) skin = mc.getSkinProvider().supplySkinTextures(mc.getGameProfile(), false);
         Identifier texture = skin.get().body().texturePath();
 
-        double a = Math.toRadians(spin);
-        float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
         List<Face> faces = new ArrayList<>();
-        // Modell (Pixel) -> {Bildschirm x, y, Tiefe}
-        Projection project = (x, y, z) -> {
-            float rx = x * cos + z * sin, rz = -x * sin + z * cos;
-            return new float[]{cx + rx * scale, cy + (y - rz * 0.12f) * scale, rz + y * 0.12f};
-        };
+        Projection project = projection(cx, cy, scale, spin, 0.12f);
 
         box(ctx, faces, project, texture, -4, -8, -4, 8, 8, 8, 0, 0, 0);
         box(ctx, faces, project, texture, -4, -8, -4, 8, 8, 8, 32, 0, 0.5f);
@@ -83,27 +115,10 @@ public final class Mannequin {
         box(ctx, faces, project, texture, 0, 12, -2, 4, 12, 4, 16, 48, 0);
 
         for (Cosmetic c : worn) {
-            List<float[]> quads = new ArrayList<>();
-            List<Integer> colors = new ArrayList<>();
-            CosmeticMath.emit(c, new Matrix4f(), age, 0f, (x, y, z, color) -> {
-                quads.add(project.apply(x * 16, y * 16, z * 16));
-                if (quads.size() % 4 == 0) colors.add(color);
-            });
-            for (int i = 0; i < colors.size(); i++) {
-                float[] p0 = quads.get(i * 4), p1 = quads.get(i * 4 + 1), p2 = quads.get(i * 4 + 2),
-                        p3 = quads.get(i * 4 + 3);
-                // Rückseiten weglassen. Der gespiegelte linke Flügel dreht den Umlaufsinn um.
-                boolean mirrored = c.slot() == Cosmetic.Slot.WINGS && i >= colors.size() / 2;
-                float turn = (p1[0] - p0[0]) * (p3[1] - p0[1]) - (p1[1] - p0[1]) * (p3[0] - p0[0]);
-                if (mirrored ? turn <= 0 : turn >= 0) continue;
-                int color = colors.get(i);
-                faces.add(new Face((p0[2] + p1[2] + p2[2] + p3[2]) / 4,
-                        () -> quad(ctx, p0, p1, p3, 64, 64, () -> ctx.fill(0, 0, 64, 64, color))));
-            }
+            addCosmetic(ctx, faces, project, c, age,
+                    c.slot() == Cosmetic.Slot.PET && FreezeBeds.config.petWalks);
         }
-
-        faces.sort(Comparator.comparingDouble((Face f) -> f.depth()).reversed());
-        faces.forEach(f -> f.paint().run());
+        paint(faces);
     }
 
     private interface Projection {

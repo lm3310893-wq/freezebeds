@@ -55,6 +55,13 @@ public final class CosmeticMath {
                 Matrix4f m = new Matrix4f(base).translate(-1 / 16f, -Math.abs((float) Math.sin(age * 0.12f)) / 16f, 0);
                 for (Cosmetic.Part p : c.parts()) part(m, p, out);
             }
+            case BOOTS -> {
+                // beide Beine: rechts, dann links gespiegelt
+                for (int side : new int[]{1, -1}) {
+                    Matrix4f leg = new Matrix4f(base).translate(-2 * side / 16f, 12 / 16f, 0);
+                    boot(c, leg, side, out);
+                }
+            }
             default -> {
                 Matrix4f m = new Matrix4f(base);
                 if (c.id().equals("float_crystal")) {
@@ -63,6 +70,24 @@ public final class CosmeticMath {
                 for (Cosmetic.Part p : c.parts()) part(m, p, out);
             }
         }
+    }
+
+    /** Ein Stiefel; leg = Matrix des Beins, side 1 = rechts, -1 = links. */
+    public static void boot(Cosmetic c, Matrix4f leg, int side, Sink out) {
+        Matrix4f m = new Matrix4f(leg).scale(side, 1, 1);
+        for (Cosmetic.Part p : c.parts()) part(m, p, out);
+    }
+
+    /** Tier läuft rechts neben dem Spieler auf dem Boden (y 24 = Füße). */
+    public static void walkingPet(Cosmetic c, Matrix4f base, float age, float speed, float sink, Sink out) {
+        float walk = Math.min(1, speed * 2);
+        float step = Math.abs((float) Math.sin(age * 0.55f)) * walk * 2.2f;
+        float breathe = (float) Math.sin(age * 0.12f) * 0.25f * (1 - walk);
+        Matrix4f m = new Matrix4f(base).translate(-15 / 16f, (24 - sink - step) / 16f, 1 / 16f)
+                .rotateZ(rad((float) Math.sin(age * 0.55f) * walk * 7))
+                .scale(1.45f, 1.45f + breathe * 0.1f, 1.45f)
+                .translate(6 / 16f, 0, 0);
+        for (Cosmetic.Part p : c.parts()) part(m, p, out);
     }
 
     static void part(Matrix4f base, Cosmetic.Part p, Sink out) {

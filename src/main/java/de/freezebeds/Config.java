@@ -7,7 +7,9 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class Config {
@@ -30,6 +32,10 @@ public class Config {
     public boolean armorHud = false;
     public boolean totemCounter = false;
     public boolean lowFire = false;
+    /** Tier läuft neben dir statt auf der Schulter. */
+    public boolean petWalks = true;
+    /** Drei gespeicherte Outfits (leer = noch nichts gespeichert). */
+    public List<Map<String, String>> outfits = new ArrayList<>();
     public String crystalStyle = "";
     public String sky = "";
     /** Adresse des Freeze-Beds-Servers, z.B. "http://meinserver.de:8787". Leer = aus. */
@@ -52,6 +58,7 @@ public class Config {
                 if (c != null) {
                     if (c.cosmetics == null) c.cosmetics = new HashMap<>();
                     if (c.relayUrl == null) c.relayUrl = "";
+                    if (c.outfits == null) c.outfits = new ArrayList<>();
                     return c;
                 }
             }

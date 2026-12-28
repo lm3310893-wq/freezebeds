@@ -10,7 +10,7 @@ import java.util.List;
  */
 public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
     public enum Slot {
-        HAT("Hüte"), FACE("Gesicht"), NECK("Körper"), CAPE("Umhänge"), WINGS("Flügel"), AURA("Auren"), PET("Haustiere");
+        HAT("Hüte"), FACE("Gesicht"), NECK("Körper"), CAPE("Umhänge"), WINGS("Flügel"), AURA("Auren"), PET("Tiere"), BOOTS("Boots");
 
         public final String label;
 
@@ -214,6 +214,115 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
         wings();
         auras();
         pets();
+        boots();
+        variants();
+    }
+
+    // ---------------------------------------------------------------- Boots (rechtes Bein, links wird gespiegelt)
+    // Bein-Koordinaten: x -2..2 (außen = -x), y 0..12 (12 = Sohle), vorne = -z
+
+    private static B sneaker(int main, int sole, int accent) {
+        return new B().box(-2.4f, 9, -2.4f, 2.4f, 11.6f, 2.4f, main).box(-2.4f, 10.4f, -3.6f, 2.4f, 11.6f, -2.4f, main)
+                .box(-2.6f, 11.4f, -3.8f, 2.6f, 12.4f, 2.6f, sole).box(-2.6f, 9.8f, -1.4f, -2.4f, 10.6f, 1.8f, accent)
+                .box(-1.2f, 9.2f, -2.7f, 1.2f, 9.6f, -2.4f, accent).box(-1.2f, 10, -2.7f, 1.2f, 10.4f, -2.4f, accent);
+    }
+
+    private static B knight(int metal, int trim, int gem) {
+        return new B().box(-2.5f, 6.5f, -2.5f, 2.5f, 12.4f, 2.5f, metal).box(-2.7f, 6, -2.7f, 2.7f, 7.2f, 2.7f, trim)
+                .box(-2.5f, 10.8f, -3.8f, 2.5f, 12.4f, -2.5f, metal).box(-2.7f, 11.8f, -4, 2.7f, 12.5f, 2.7f, trim)
+                .turned(0, 8.4f, -2.7f, 1.4f, 1.4f, 0.4f, gem, 0, 0, 45);
+    }
+
+    private static B winged(int main, int trim, int wing) {
+        B b = new B().box(-2.4f, 8, -2.4f, 2.4f, 12.3f, 2.4f, main).box(-2.4f, 10.8f, -3.5f, 2.4f, 12.3f, -2.4f, main)
+                .box(-2.6f, 7.6f, -2.6f, 2.6f, 8.6f, 2.6f, trim);
+        for (int i = 0; i < 4; i++) {
+            b.beam(-2.6f, 10.2f - i * 0.7f, 0.6f + i * 0.2f, 3 + i * 0.9f, 0.8f, 0.3f, 195 + i * 12, wing);
+        }
+        return b;
+    }
+
+    private static B skate(int main, int lace, int blade) {
+        return new B().box(-2.4f, 7.5f, -2.4f, 2.4f, 11.2f, 2.4f, main).box(-2.4f, 9.6f, -3.4f, 2.4f, 11.2f, -2.4f, main)
+                .box(-0.9f, 8, -2.7f, 0.9f, 9.4f, -2.4f, lace).box(-0.4f, 11.2f, -2.6f, 0.4f, 12, -1.6f, blade)
+                .box(-0.4f, 11.2f, 1, 0.4f, 12, 2, blade).box(-0.3f, 12, -4, 0.3f, 12.6f, 3, blade)
+                .turned(0, 11.6f, -4, 0.6f, 1.4f, 0.6f, blade, 30, 0, 0);
+    }
+
+    private static B rocket(int main, int trim, int flame) {
+        return new B().box(-2.5f, 8, -2.5f, 2.5f, 12.4f, 2.5f, main).box(-2.5f, 10.8f, -3.6f, 2.5f, 12.4f, -2.5f, trim)
+                .box(-2.7f, 9, -0.8f, -2.5f, 11, 0.8f, trim).box(-1.8f, 8.5f, 2.5f, 1.8f, 11, 3.8f, trim)
+                .box(-1.2f, 11, 2.7f, 1.2f, 12.4f, 3.6f, flame).box(-0.7f, 12.4f, 2.9f, 0.7f, 13.6f, 3.4f, 0xFFFFF3B0);
+    }
+
+    private static B fluffy(int main, int inner, int eye) {
+        return new B().box(-2.6f, 9.4f, -2.6f, 2.6f, 12.4f, 2.6f, main).box(-2.4f, 10, -4.4f, 2.4f, 12.4f, -2.6f, main)
+                .turned(-1.2f, 9.2f, -3.2f, 0.9f, 2.6f, 0.6f, main, -15, 0, -12).turned(1.2f, 9.2f, -3.2f, 0.9f, 2.6f, 0.6f, main, -15, 0, 12)
+                .box(-1.4f, 10.6f, -4.6f, -0.6f, 11.4f, -4.4f, eye).box(0.6f, 10.6f, -4.6f, 1.4f, 11.4f, -4.4f, eye)
+                .box(-0.4f, 11.4f, -4.7f, 0.4f, 11.9f, -4.4f, inner);
+    }
+
+    private static void boots() {
+        add("boots_sneaker", "Sneaker", Slot.BOOTS, sneaker(0xF4F6FA, 0xC9D2DE, 0x35B6FF));
+        add("boots_knight", "Ritterstiefel", Slot.BOOTS, knight(0x9AA5B1, 0x5A6572, 0xE53935));
+        add("boots_wing", "Götterboten", Slot.BOOTS, winged(0xC89B1E, 0xFFD54F, 0xFFFFFF));
+        add("boots_skate", "Schlittschuhe", Slot.BOOTS, skate(0xF2F6FF, 0x2E86C1, 0xB8C4D0));
+        add("boots_rocket", "Raketenstiefel", Slot.BOOTS, rocket(0x3B4652, 0xC62828, 0xFF8C1A));
+        add("boots_bunny", "Hasenpantoffeln", Slot.BOOTS, fluffy(0xFFFFFF, 0xFF9EBB, 0x222222));
+    }
+
+    // ---------------------------------------------------------------- Farbvarianten
+
+    private record Hue(String id, String prefix, int light, int mid, int dark) {}
+
+    private static final Hue[] HUES = {
+            new Hue("shadow", "Schatten", 0xB57BFF, 0x6A35C0, 0x23103F),
+            new Hue("blood", "Blut", 0xFF5A5A, 0xC01822, 0x4A060C),
+            new Hue("blackgold", "Schwarzgold", 0xFFD54F, 0x4A3B14, 0x15120A),
+            new Hue("neon", "Neon", 0x6FFFF0, 0x10B8C8, 0x07363F),
+            new Hue("star", "Sternen", 0xF0B0FF, 0x9A3CE0, 0x2E0E55),
+            new Hue("ember", "Glut", 0xFFD070, 0xFF6A10, 0x7A2400),
+            new Hue("ice", "Eis", 0xFFFFFF, 0xA8E4FF, 0x3F8FD0),
+            new Hue("toxic", "Gift", 0xC6FF6A, 0x3CC81E, 0x10480C),
+            new Hue("thunder", "Donner", 0x8AB8FF, 0x2458D8, 0x0A1A55),
+            new Hue("obsidian", "Obsidian", 0x8A6CC8, 0x3A2A5E, 0x0E0818),
+            new Hue("gold", "Gold", 0xFFF3B0, 0xFFC93C, 0x9A6A08),
+            new Hue("ghost", "Geister", 0xE0FFFF, 0x5FE0E0, 0x1C7A80),
+            new Hue("rose", "Rosen", 0xFFD6EC, 0xFF5AA8, 0x8A1E52),
+            new Hue("snow", "Schnee", 0xFFFFFF, 0xE4ECF6, 0x9AA8BC),
+    };
+
+    private static void variants() {
+        String[][] capeArt = {SNOWFLAKE, PEAKS, AURORA, FLAME, HEART, BOLT, MOON, GEM, STRIPES};
+        String[] capeNames = {"flocke", "berge", "licht", "flamme", "herz", "blitz", "mond", "juwel", "streifen"};
+        for (Hue h : HUES) {
+            int light = 0xFF000000 | h.light, mid = 0xFF000000 | h.mid, dark = 0xFF000000 | h.dark;
+            add("v_angel_" + h.id, h.prefix + "engel", Slot.WINGS, feathers(light, mid, dark, dark));
+            add("v_dragon_" + h.id, h.prefix + "drache", Slot.WINGS, bat(dark, 0xD9000000 | h.mid, light));
+            add("v_crystal_" + h.id, h.prefix + "kristall", Slot.WINGS, crystal(0xD9000000 | h.light, 0xD9000000 | h.mid, 0xFFFFFF));
+            add("v_moth_" + h.id, h.prefix + "falter", Slot.WINGS, butterfly(dark, mid, light));
+            for (int i = 0; i < capeArt.length; i++) {
+                String n = capeNames[i];
+                cape("v_c" + i + "_" + h.id, h.prefix + n, dark, light, mid, capeArt[i]);
+            }
+            add("v_sneak_" + h.id, h.prefix + "sneaker", Slot.BOOTS, sneaker(mid, light, dark));
+            add("v_knight_" + h.id, h.prefix + "stiefel", Slot.BOOTS, knight(mid, dark, light));
+            add("v_hermes_" + h.id, h.prefix + "boten", Slot.BOOTS, winged(dark, mid, light));
+            add("v_skate_" + h.id, h.prefix + "kufen", Slot.BOOTS, skate(mid, light, dark));
+            add("v_beanie_" + h.id, h.prefix + "mütze", Slot.HAT, new B().box(-4.6f, -9.4f, -4.6f, 4.6f, -6.8f, 4.6f, dark)
+                    .box(-4, -11, -4, 4, -9.4f, 4, mid).box(-4.65f, -8.4f, -4.65f, 4.65f, -7.8f, 4.65f, light)
+                    .box(-1.6f, -13.6f, -1.6f, 1.6f, -11, 1.6f, light));
+            add("v_tophat_" + h.id, h.prefix + "zylinder", Slot.HAT, new B().box(-5.5f, -9, -5.5f, 5.5f, -8.2f, 5.5f, dark)
+                    .box(-3.5f, -15, -3.5f, 3.5f, -9, 3.5f, dark).box(-3.6f, -11, -3.6f, 3.6f, -9.6f, 3.6f, light));
+            add("v_wizard_" + h.id, h.prefix + "zauberhut", Slot.HAT, new B().box(-6, -8.8f, -6, 6, -8, 6, dark)
+                    .box(-4, -11.5f, -4, 4, -8.8f, 4, mid).box(-3, -14, -3, 3, -11.5f, 3, dark)
+                    .turned(0.6f, -15.6f, 0.6f, 4, 3, 4, mid, 8, 0, 10).turned(1.8f, -17.6f, 1.6f, 2, 2.6f, 2, dark, 18, 0, 28)
+                    .box(-4.1f, -9.9f, -4.1f, 4.1f, -8.9f, 4.1f, light).flake(0, -12.6f, -3.4f, 1, light));
+            add("v_phones_" + h.id, h.prefix + "hörer", Slot.HAT, new B().box(-5, -9.4f, -1, 5, -8.4f, 1, dark)
+                    .box(-5.2f, -8.4f, -1, -4.3f, -5, 1, dark).box(4.3f, -8.4f, -1, 5.2f, -5, 1, dark)
+                    .box(-6, -6, -2, -4.3f, -2, 2, mid).box(4.3f, -6, -2, 6, -2, 2, mid)
+                    .box(-6.2f, -4.8f, -0.8f, -6, -3.2f, 0.8f, light).box(6, -4.8f, -0.8f, 6.2f, -3.2f, 0.8f, light));
+        }
     }
 
     private static void wings() {

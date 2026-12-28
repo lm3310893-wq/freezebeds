@@ -23,6 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Tauscht über den Freeze-Beds-Server aus, wer die Mod nutzt und was er trägt. */
 public final class Presence {
+    /** Markierung in der Liste: "mein Tier läuft neben mir". */
+    public static final String WALK = "opt_petwalk";
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private static final Gson GSON = new Gson();
     private static volatile Map<UUID, List<String>> peers = new ConcurrentHashMap<>();
@@ -50,7 +52,9 @@ public final class Presence {
         JsonObject body = new JsonObject();
         body.addProperty("room", sha256(mc.getCurrentServerEntry().address.toLowerCase()));
         body.addProperty("uuid", mc.player.getUuid().toString());
-        body.add("cosmetics", GSON.toJsonTree(new ArrayList<>(FreezeBeds.config.cosmetics.values())));
+        List<String> mine = new ArrayList<>(FreezeBeds.config.cosmetics.values());
+        if (FreezeBeds.config.petWalks) mine.add(WALK);
+        body.add("cosmetics", GSON.toJsonTree(mine));
         try {
             HttpRequest request = HttpRequest.newBuilder(URI.create(url.replaceAll("/+$", "") + "/sync"))
                     .timeout(Duration.ofSeconds(5))

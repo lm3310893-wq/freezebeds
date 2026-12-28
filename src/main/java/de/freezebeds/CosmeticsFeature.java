@@ -29,6 +29,9 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
                 ? FreezeBeds.config.cosmetics.values()
                 : Presence.cosmeticsOf(player.getUuid());
         if (ids.isEmpty()) return;
+        boolean petWalks = player == mc.player ? FreezeBeds.config.petWalks : ids.contains(Presence.WALK);
+        // beim Schwimmen und Gleiten liegt die Figur, dann bleibt das Tier auf der Schulter
+        boolean upright = !state.isGliding && !state.isSwimming && state.leaningPitch == 0;
 
         getContextModel().setAngles(state);
         float age = state.age;
@@ -36,6 +39,24 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
         for (String id : ids) {
             Cosmetic c = Cosmetic.byId(id);
             if (c == null) continue;
+            if (c.slot() == Cosmetic.Slot.BOOTS) {
+                for (int side : new int[]{1, -1}) {
+                    matrices.push();
+                    (side == 1 ? getContextModel().rightLeg : getContextModel().leftLeg).applyTransform(matrices);
+                    queue.submitCustom(matrices, RenderLayers.debugQuads(), (entry, out) ->
+                            CosmeticMath.boot(c, entry.getPositionMatrix(), side,
+                                    (x, y, z, color) -> out.vertex(x, y, z).color(color)));
+                    matrices.pop();
+                }
+                continue;
+            }
+            if (c.slot() == Cosmetic.Slot.PET && petWalks && upright) {
+                float sink = state.isInSneakingPose ? 2 : 0;
+                queue.submitCustom(matrices, RenderLayers.debugQuads(), (entry, out) ->
+                        CosmeticMath.walkingPet(c, entry.getPositionMatrix(), age, speed, sink,
+                                (x, y, z, color) -> out.vertex(x, y, z).color(color)));
+                continue;
+            }
             matrices.push();
             boolean onHead = c.slot() == Cosmetic.Slot.HAT || c.slot() == Cosmetic.Slot.FACE;
             if (onHead) getContextModel().head.applyTransform(matrices);

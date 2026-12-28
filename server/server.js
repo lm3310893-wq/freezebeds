@@ -29,7 +29,7 @@ const server = http.createServer((req, res) => {
       const users = rooms.get(room);
       if (!users.has(uuid)) entries++;
       users.set(uuid, {
-        cosmetics: cosmetics.filter(c => typeof c === 'string' && c.length <= 32).slice(0, 8),
+        cosmetics: cosmetics.filter(c => typeof c === 'string' && c.length <= 32).slice(0, 16),
         seen: Date.now(),
       });
       const out = {};
