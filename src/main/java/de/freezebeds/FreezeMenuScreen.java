@@ -3,7 +3,6 @@ package de.freezebeds;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.entity.state.EntityRenderState;
@@ -179,7 +178,11 @@ public class FreezeMenuScreen extends Screen {
     /** Zeigt deinen Spieler, frei drehbar. */
     private void preview(DrawContext ctx, int x1, int y1, int x2, int y2) {
         if (client == null || client.player == null) return;
-        EntityRenderState state = InventoryScreen.drawEntity(client.player);
+        EntityRenderState state = client.getEntityRenderDispatcher().getRenderer(client.player)
+                .getAndUpdateRenderState(client.player, 1f);
+        state.light = 15728880; // volle Helligkeit
+        state.shadowPieces.clear();
+        state.outlineColor = 0;
         if (state instanceof LivingEntityRenderState living) {
             living.bodyYaw = 180 + spin;
             living.relativeHeadYaw = 0;
