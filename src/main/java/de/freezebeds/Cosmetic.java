@@ -171,7 +171,7 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
     private static void cape(String id, String name, int base, int c1, int c2, String... art) {
         B b = new B();
         for (int row = 0; row < 16; row++) {
-            String line = row < art.length ? art[row] : "..........";
+            String line = row < art.length && !art[row].isEmpty() ? art[row] : "..........";
             int start = 0;
             for (int col = 1; col <= 10; col++) {
                 if (col == 10 || line.charAt(col) != line.charAt(start)) {

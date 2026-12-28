@@ -52,7 +52,7 @@ public final class CosmeticMath {
                 for (Cosmetic.Part p : c.parts()) part(m, p, out);
             }
             case PET -> {
-                Matrix4f m = new Matrix4f(base).translate(0, -Math.abs((float) Math.sin(age * 0.12f)) / 16f, 0);
+                Matrix4f m = new Matrix4f(base).translate(-1 / 16f, -Math.abs((float) Math.sin(age * 0.12f)) / 16f, 0);
                 for (Cosmetic.Part p : c.parts()) part(m, p, out);
             }
             default -> {
