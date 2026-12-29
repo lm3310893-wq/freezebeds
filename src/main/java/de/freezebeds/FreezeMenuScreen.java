@@ -5,8 +5,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.sound.PositionedSoundInstance;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.client.gui.widget.ClickableWidget;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 
@@ -721,7 +720,7 @@ public class FreezeMenuScreen extends Screen {
                 Runnable action = click.button() == 0 ? area.left() : area.right();
                 if (action != null && area.contains(click.x(), click.y())) {
                     if (client != null) {
-                        client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 1.2f));
+                        ClickableWidget.playClickSound(client.getSoundManager());
                     }
                     action.run();
                     return true;
