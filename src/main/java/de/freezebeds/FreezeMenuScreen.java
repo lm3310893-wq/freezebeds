@@ -5,6 +5,8 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvents;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 
@@ -12,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -63,6 +66,13 @@ public class FreezeMenuScreen extends Screen {
     private boolean hitSettings;
     private int px, py, pw, ph;
     private int scroll, maxScroll;
+    private final long opened = System.currentTimeMillis();
+    /** Schieberegler der Schalter: 0 = aus, 1 = an, dazwischen wird geschoben. */
+    private final Map<String, Float> knobs = new HashMap<>();
+    private long lastFrame = System.currentTimeMillis();
+    private float step;
+    /** Cosmetic unter der Maus, für das Info-Fenster. */
+    private Cosmetic hovered;
 
     public FreezeMenuScreen(Screen parent, boolean cosmetics) {
         super(Text.literal("Freeze Tweaks"));
@@ -86,40 +96,128 @@ public class FreezeMenuScreen extends Screen {
         areas.clear();
         sliders.clear();
         preview = null;
-        if (tab == Tab.COSMETICS) {
-            cosmeticsWindow(ctx, mouseX, mouseY);
-            return;
+        hovered = null;
+        long now = System.currentTimeMillis();
+        step = Math.min(1f, (now - lastFrame) / 90f);
+        lastFrame = now;
+
+        // Fenster wächst beim Öffnen kurz auf
+        float open = Math.min(1f, (now - opened) / 160f);
+        float zoom = 0.93f + 0.07f * (1 - (1 - open) * (1 - open));
+        ctx.getMatrices().pushMatrix();
+        ctx.getMatrices().translate(width / 2f, height / 2f);
+        ctx.getMatrices().scale(zoom, zoom);
+        ctx.getMatrices().translate(-width / 2f, -height / 2f);
+        if (tab == Tab.COSMETICS) cosmeticsWindow(ctx, mouseX, mouseY);
+        else mainWindow(ctx, mouseX, mouseY);
+        ctx.getMatrices().popMatrix();
+        if (hovered != null) tooltip(ctx, mouseX, mouseY, hovered);
+    }
+
+    private void frame(DrawContext ctx, int accent) {
+        // weicher Leuchtrand in drei Stufen
+        for (int i = 3; i >= 1; i--) {
+            int glow = ((0x14 + (3 - i) * 0x14) << 24) | (accent & 0xFFFFFF);
+            Ice.round(ctx, px - i * 2, py - i * 2, pw + i * 4, ph + i * 4, 14 + i * 2, 0, 0, glow);
         }
+        Ice.round(ctx, px, py, pw, ph, 14, 0xFA151A2A, 0xFA090B14, accent);
+        // Glanz wandert über die Oberkante
+        int shine = px + 14 + (int) ((System.currentTimeMillis() % 4000L) / 4000f * (pw + 60)) - 60;
+        int from = Math.max(px + 14, shine), to = Math.min(px + pw - 14, shine + 60);
+        for (int sx = from; sx < to; sx += 3) {
+            int a = (int) (200 * Math.sin((sx - shine) / 60.0 * Math.PI));
+            if (a > 0) ctx.fill(sx, py, Math.min(to, sx + 3), py + 1, (a << 24) | 0xFFFFFF);
+        }
+    }
+
+    private void mainWindow(DrawContext ctx, int mouseX, int mouseY) {
         boolean big = tab == Tab.CRYSTALS || tab == Tab.SKIES;
-        pw = Math.min(big ? 620 : 440, width - 8);
-        ph = Math.min(big ? 390 : 250, height - 8);
+        pw = Math.min(big ? 620 : 450, width - 12);
+        ph = Math.min(big ? 390 : 262, height - 12);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
         Config c = FreezeBeds.config;
 
-        // Rundes Fenster aus Eis mit Leuchtrand
-        Ice.round(ctx, px - 4, py - 4, pw + 8, ph + 8, 22, 0x309FDCFF, 0x302E6F9E, 0x409FDCFF);
-        Ice.round(ctx, px - 1, py - 1, pw + 2, ph + 2, 19, 0xF5143658, 0xF5050E1C, 0xFFBDE9FF);
-        Snow.flakes(ctx, px + 6, py + 6, pw - 12, ph - 12, 70, 100);
-        Ice.round(ctx, px + 6, py + 5, pw - 12, 36, 18, 0xFF2C77AE, 0xFF0E2A4A, 0xFF7FC4EA);
-        Logo.draw(ctx, px + pw / 2, py + 9, 2.1f, 1f);
-        Snow.star(ctx, px + 30, py + 23, 6, 0xFFBDE9FF);
-        Snow.star(ctx, px + pw - 31, py + 23, 6, 0xFFBDE9FF);
+        frame(ctx, 0xFF5CC8FF);
+        Snow.flakes(ctx, px + 8, py + 34, pw - 16, ph - 40, 45, 70);
+        Logo.draw(ctx, px + pw / 2, py + 6, 1.8f, 1f);
+        Snow.star(ctx, px + 18, py + 17, 5, 0xFF9FE3FF);
+        Snow.star(ctx, px + pw - 19, py + 17, 5, 0xFF9FE3FF);
+        ctx.fillGradient(px + 10, py + 34, px + pw - 10, py + 35, 0x805CC8FF, 0x805CC8FF);
 
-        int y = py + 50;
+        // Seitenleiste
+        Ice.round(ctx, px + 6, py + 39, 96, ph - 45, 10, 0x60000000, 0x40000000, 0x305CC8FF);
+        int y = py + 44;
+        int gap = Math.min(22, (ph - 62) / Tab.values().length);
         for (Tab t : Tab.values()) {
-            pill(ctx, mouseX, mouseY, px + 8, y, 84, 19, t.label, t == tab, () -> {
-                tab = t;
-                scroll = 0;
-                waitingForKey = false;
-                hitSettings = false;
-            });
-            y += 22;
+            sideTab(ctx, mouseX, mouseY, px + 9, y, 90, gap - 2, t);
+            y += gap;
+        }
+        if (y + 10 < py + ph - 6) {
+            ctx.drawCenteredTextWithShadow(textRenderer, "v1.8.0 · Asax", px + 54, py + ph - 17, 0xFF55627A);
         }
 
-        int x = px + 100;
-        int w = pw - 110;
-        int top = py + 50;
+        int x = px + 108;
+        int w = pw - 116;
+        int top = py + 52;
+        ctx.drawTextWithShadow(textRenderer, title(tab), x + 2, py + 40, 0xFFDDF4FF);
+        String right = status(tab);
+        ctx.drawTextWithShadow(textRenderer, right, x + w - textRenderer.getWidth(right) - 2, py + 40, 0xFF6F86A6);
+        content(ctx, mouseX, mouseY, c, x, top, w);
+    }
+
+    private static String title(Tab t) {
+        return switch (t) {
+            case MODULES -> "Anzeigen im Spiel";
+            case PVP -> "PvP-Helfer";
+            case CRYSTALS -> "End-Kristall wählen";
+            case SKIES -> "Himmel wählen";
+            case SPOTIFY -> "Musik";
+            case SETTINGS -> "Einstellungen";
+            case INFO -> "Über die Mod";
+            case COSMETICS -> "";
+        };
+    }
+
+    private static String status(Tab t) {
+        Config c = FreezeBeds.config;
+        return switch (t) {
+            case MODULES -> count(c.fpsOptimizer, c.showFps, c.showCoords, c.showPing, c.showTps, c.snowDesign) + "/6 an";
+            case PVP -> count(c.hitColorEnabled, c.toggleSprint, c.anchorOptimizer, c.crystalOptimizer, c.keystrokes,
+                    c.armorHud, c.totemCounter, c.lowFire) + "/8 an";
+            case CRYSTALS -> CrystalStyle.ALL.size() + " Designs";
+            case SKIES -> SkyStyle.ALL.size() + " Himmel";
+            default -> "";
+        };
+    }
+
+    private static int count(boolean... values) {
+        int n = 0;
+        for (boolean v : values) {
+            if (v) n++;
+        }
+        return n;
+    }
+
+    private void sideTab(DrawContext ctx, int mouseX, int mouseY, int x, int y, int w, int h, Tab t) {
+        boolean active = t == tab;
+        boolean hover = over(mouseX, mouseY, x, y, w, h);
+        if (active) Ice.round(ctx, x, y, w, h, 6, 0xFF235C8C, 0xFF163A5E, 0xFF8FD8FF);
+        else if (hover) Ice.round(ctx, x, y, w, h, 6, 0xFF1C2A40, 0xFF152033, 0xFF34527A);
+        if (active) ctx.fill(x + 2, y + 4, x + 4, y + h - 4, 0xFFFFFFFF);
+        int color = active ? 0xFFFFFFFF : hover ? 0xFFBDE9FF : 0xFF7F96B5;
+        Icons.draw(ctx, t.label, x + 7, y + (h - 9) / 2, color);
+        String label = textRenderer.trimToWidth(t.label, w - 22);
+        ctx.drawTextWithShadow(textRenderer, label, x + 20, y + (h - 8) / 2, color);
+        areas.add(new Area(x, y, w, h, () -> {
+            tab = t;
+            scroll = 0;
+            waitingForKey = false;
+            hitSettings = false;
+        }, null));
+    }
+
+    private void content(DrawContext ctx, int mouseX, int mouseY, Config c, int x, int top, int w) {
         switch (tab) {
             case MODULES -> {
                 int cw = (w - 4) / 2;
@@ -190,7 +288,7 @@ public class FreezeMenuScreen extends Screen {
                 ctx.getMatrices().scale(2f, 2f);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Asax", 0, 0, 0xFFFFD54F);
                 ctx.getMatrices().popMatrix();
-                ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.7.0 für 1.21.11", mid, top + 76, WHITE);
+                ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.8.0 für 1.21.11", mid, top + 76, WHITE);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Cosmetics sind gratis.", mid, top + 90, GREY);
             }
         }
@@ -256,8 +354,7 @@ public class FreezeMenuScreen extends Screen {
         ph = Math.min(400, height - 8);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
-        Ice.round(ctx, px - 3, py - 3, pw + 6, ph + 6, 14, 0x408A5CF0, 0x208A5CF0, 0x608A5CF0);
-        Ice.round(ctx, px, py, pw, ph, 12, 0xF817141F, 0xF80B0910, PURPLE);
+        frame(ctx, PURPLE);
 
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(px + 10, py + 8);
@@ -268,9 +365,14 @@ public class FreezeMenuScreen extends Screen {
             tab = Tab.MODULES;
             scroll = 0;
         }, null);
-        String total = Cosmetic.ALL.size() + " Teile, alle freigeschaltet";
-        if (textRenderer.getWidth(total) < pw - 190) {
-            ctx.drawTextWithShadow(textRenderer, total, px + pw - 70 - textRenderer.getWidth(total), py + 10, 0xFF8E889C);
+        // Legende der Seltenheiten
+        int legend = px + pw - 70;
+        Rarity[] all = Rarity.values();
+        for (int i = all.length - 1; i >= 0; i--) {
+            legend -= textRenderer.getWidth(all[i].label) + 14;
+            if (legend < px + 130) break;
+            Ice.round(ctx, legend, py + 10, 7, 7, 3, all[i].border, all[i].border, all[i].border);
+            ctx.drawTextWithShadow(textRenderer, all[i].label, legend + 10, py + 10, 0xFF9C96AC);
         }
 
         // ---- linke Seite
@@ -288,9 +390,14 @@ public class FreezeMenuScreen extends Screen {
             int ry = ringY + (int) (Math.sin(a) * 6);
             ctx.fill(rx - 1, ry, rx + 2, ry + 1, i % 4 == 0 ? 0xFFC9A8FF : PURPLE);
         }
-        ctx.enableScissor(lx + 2, top + 2, lx + lw - 2, top + previewH - 2);
-        Mannequin.draw(ctx, lx + 2, top + 2, lx + lw - 2, top + previewH - 12, previewSpin);
+        // Figur unterhalb der beiden Textzeilen
+        ctx.enableScissor(lx + 2, top + 26, lx + lw - 2, top + previewH - 2);
+        Mannequin.draw(ctx, lx + 2, top + 28, lx + lw - 2, top + previewH - 10, previewSpin);
         ctx.disableScissor();
+        ctx.drawCenteredTextWithShadow(textRenderer,
+                textRenderer.trimToWidth(client.getSession().getUsername(), lw - 8), lx + lw / 2, top + 5, 0xFFFFFFFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, c.cosmetics.size() + "/" + Cosmetic.Slot.values().length + " angezogen",
+                lx + lw / 2, top + 16, 0xFF9C8CC8);
         ctx.drawCenteredTextWithShadow(textRenderer, "Ziehen zum Drehen", lx + lw / 2, top + previewH - 11, 0xFF6E687C);
         preview = new int[]{lx, top, lw, previewH};
 
@@ -364,7 +471,8 @@ public class FreezeMenuScreen extends Screen {
             int border = active ? 0xFFFFFFFF : rarity == null ? 0xFF3A3646 : rarity.border;
             Ice.round(ctx, cx, cy, w, h, 6, hover ? 0xFF2A2636 : 0xFF17141F,
                     rarity == null ? 0xFF121018 : rarity.glow, border);
-            if (active) ctx.drawTextWithShadow(textRenderer, "✔", cx + 4, cy + 4, 0xFFFFFFFF);
+            if (rarity == Rarity.GOLD) sparkles(ctx, cx, cy, w, h, item.id().hashCode());
+            if (hover) hovered = item;
             String name = item == null ? "Nichts" : item.name();
             if (item == null) {
                 ctx.getMatrices().pushMatrix();
@@ -384,6 +492,7 @@ public class FreezeMenuScreen extends Screen {
             ctx.getMatrices().scale(small, small);
             ctx.drawCenteredTextWithShadow(textRenderer, name, 0, 0, active ? 0xFFFFFFFF : rarity == null ? 0xFFD8D4E4 : rarity.border);
             ctx.getMatrices().popMatrix();
+            if (active && item != null) badge(ctx, cx + w - 13, cy + 3);
             areas.add(new Area(cx, cy, w, h, () -> wear(item), null));
         }
         if (maxScroll > 0) {
@@ -392,6 +501,42 @@ public class FreezeMenuScreen extends Screen {
             ctx.fill(rx + rw - 3, listTop, rx + rw - 1, bottom, 0x40FFFFFF);
             ctx.fill(rx + rw - 3, barY, rx + rw - 1, barY + bar, PURPLE);
         }
+    }
+
+    /** Grüner Haken für "ausgewählt". */
+    private void badge(DrawContext ctx, int x, int y) {
+        Ice.round(ctx, x, y, 10, 10, 5, 0xFF35D070, 0xFF1C9A4C, 0xFFFFFFFF);
+        ctx.fill(x + 2, y + 5, x + 4, y + 7, 0xFFFFFFFF);
+        ctx.fill(x + 4, y + 6, x + 5, y + 8, 0xFFFFFFFF);
+        ctx.fill(x + 5, y + 4, x + 6, y + 6, 0xFFFFFFFF);
+        ctx.fill(x + 6, y + 3, x + 8, y + 5, 0xFFFFFFFF);
+    }
+
+    /** Funkeln auf den Gold-Karten. */
+    private static void sparkles(DrawContext ctx, int x, int y, int w, int h, int seed) {
+        double t = System.currentTimeMillis() % 3_600_000L / 500.0;
+        Random r = new Random(seed);
+        for (int i = 0; i < 3; i++) {
+            int sx = x + 7 + r.nextInt(Math.max(1, w - 14));
+            int sy = y + 7 + r.nextInt(Math.max(1, h - 24));
+            double blink = Math.sin(t + i * 2.1 + r.nextFloat() * 6);
+            if (blink > 0.55) Snow.star(ctx, sx, sy, blink > 0.85 ? 3 : 2, 0xFFFFF0B0);
+        }
+    }
+
+    private void tooltip(DrawContext ctx, int mouseX, int mouseY, Cosmetic item) {
+        Rarity rarity = Rarity.of(item);
+        boolean worn = item.id().equals(FreezeBeds.config.cosmetics.get(item.slot().name()));
+        String second = rarity.label + " · " + item.slot().label;
+        String third = worn ? "Angezogen" : "Klick zum Anziehen";
+        int w = Math.max(textRenderer.getWidth(item.name()),
+                Math.max(textRenderer.getWidth(second), textRenderer.getWidth(third))) + 14;
+        int x = Math.min(mouseX + 10, width - w - 4);
+        int y = Math.min(mouseY + 8, height - 40);
+        Ice.round(ctx, x, y, w, 36, 6, 0xFF1C1828, 0xFF0E0C16, rarity.border);
+        ctx.drawTextWithShadow(textRenderer, item.name(), x + 7, y + 4, 0xFFFFFFFF);
+        ctx.drawTextWithShadow(textRenderer, second, x + 7, y + 15, rarity.border);
+        ctx.drawTextWithShadow(textRenderer, third, x + 7, y + 25, 0xFF8E889C);
     }
 
     private void darkButton(DrawContext ctx, int mouseX, int mouseY, int x, int y, int w, int h, String text,
@@ -484,7 +629,10 @@ public class FreezeMenuScreen extends Screen {
                     active ? 0xFF164A74 : 0xFF081628, active ? 0xFFFFFFFF : 0xFF3E7CA8);
             ctx.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(names.apply(i), cw - 10),
                     cx + (cw - 4) / 2, cy + 6, active ? 0xFFFFE9A8 : WHITE);
+            ctx.enableScissor(cx + 4, cy + 18, cx + cw - 8, cy + ch - 8);
             picture.draw(i, cx + 4, cy + 18, cx + cw - 8, cy + ch - 8, hover);
+            ctx.disableScissor();
+            if (active) badge(ctx, cx + cw - 17, cy + ch - 17);
             areas.add(new Area(cx, cy, cw - 4, ch - 4, () -> pick.accept(index), null));
         }
         if (maxScroll > 0) {
@@ -500,13 +648,24 @@ public class FreezeMenuScreen extends Screen {
                       BooleanSupplier get, Consumer<Boolean> set, Runnable settings) {
         boolean on = get.getAsBoolean();
         boolean hover = over(mouseX, mouseY, x, y, w, 36);
-        Ice.slab(ctx, x, y, w, 36, hover ? 0xFF2A6394 : 0xFF1B4468, 0xFF0C2038, on ? 0xFF9FE3FF : 0xFF33526E);
-        ctx.drawTextWithShadow(textRenderer, name, x + 9, y + 7, WHITE);
-        ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(info, w - 40), x + 9, y + 21, GREY);
-        int sx = x + w - 33;
-        int track = on ? 0xFF35B6FF : 0xFF3A4658;
-        Ice.round(ctx, sx, y + 19, 26, 12, 6, track, track, track);
-        Ice.round(ctx, on ? sx + 15 : sx + 1, y + 20, 10, 10, 5, WHITE, WHITE, WHITE);
+        float knob = knobs.getOrDefault(name, on ? 1f : 0f);
+        knob += Math.max(-step, Math.min(step, (on ? 1f : 0f) - knob));
+        knobs.put(name, knob);
+        int lift = hover ? 1 : 0;
+        Ice.round(ctx, x, y - lift, w, 36, 9, hover ? 0xFF22344F : 0xFF1A2438, hover ? 0xFF17263D : 0xFF111827,
+                on ? 0xFF5CC8FF : hover ? 0xFF46628A : 0xFF2A3852);
+        // Symbol in eigenem Kästchen
+        Ice.round(ctx, x + 6, y + 8 - lift, 21, 21, 6, on ? 0xFF2D86C4 : 0xFF273349, on ? 0xFF1A5C8E : 0xFF1C2536,
+                on ? 0xFF9FE3FF : 0xFF3A4A66);
+        Icons.draw(ctx, name, x + 12, y + 14 - lift, on ? 0xFFFFFFFF : 0xFF8598B4);
+        ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(name, w - 36), x + 32, y + 7 - lift, WHITE);
+        ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(info, w - 66), x + 32, y + 21 - lift,
+                info.startsWith("Oft verboten") ? 0xFFFF9C7A : GREY);
+        int sx = x + w - 30;
+        int track = knob > 0.5f ? 0xFF35B6FF : 0xFF3A4658;
+        Ice.round(ctx, sx, y + 20 - lift, 24, 11, 5, track, track, track);
+        Ice.round(ctx, sx + 1 + (int) (knob * 13), y + 21 - lift, 9, 9, 4, WHITE, WHITE, WHITE);
+        if (settings != null) ctx.drawTextWithShadow(textRenderer, "…", sx - 10, y + 20 - lift, 0xFF9FE3FF);
         areas.add(new Area(x, y, w, 36, () -> {
             set.accept(!on);
             FreezeBeds.config.save();
@@ -561,6 +720,9 @@ public class FreezeMenuScreen extends Screen {
             for (Area area : areas) {
                 Runnable action = click.button() == 0 ? area.left() : area.right();
                 if (action != null && area.contains(click.x(), click.y())) {
+                    if (client != null) {
+                        client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 1.2f));
+                    }
                     action.run();
                     return true;
                 }

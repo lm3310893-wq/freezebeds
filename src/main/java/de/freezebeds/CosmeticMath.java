@@ -25,7 +25,7 @@ public final class CosmeticMath {
         boolean shine = (c.slot() == Cosmetic.Slot.CAPE || c.slot() == Cosmetic.Slot.WINGS)
                 && Rarity.of(c) == Rarity.GOLD;
         Sink out = !shine ? raw : (x, y, z, color) -> raw.vertex(x, y, z,
-                lighten(color, (float) Math.pow(Math.max(0, Math.sin(age * 0.12f - y * 5 - x * 3)), 6) * 0.6f));
+                lighten(color, (float) Math.pow(Math.max(0, Math.sin(age * 0.12f - y * 3 - x * 4)), 24) * 0.4f));
         switch (c.slot()) {
             case WINGS -> {
                 float flap = 24 + (float) Math.sin(age * 0.14f) * (14 + speed * 10);
