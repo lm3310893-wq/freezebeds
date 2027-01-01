@@ -43,6 +43,11 @@ public final class CosmeticMath {
                 }
             }
             case CAPE -> {
+                CapeArt.Design design = CapeArt.ALL.get(c.id());
+                if (design != null) {
+                    cloth(design, base, age, speed, out);
+                    break;
+                }
                 Matrix4f m = new Matrix4f(base);
                 rotateAround(m, 0, 0, 2.3f, 5 + Math.min(speed, 1) * 48, 0, 0);
                 for (Cosmetic.Part p : c.parts()) {
@@ -60,7 +65,6 @@ public final class CosmeticMath {
                 Matrix4f m = new Matrix4f(base).translate(-1 / 16f, -Math.abs((float) Math.sin(age * 0.12f)) / 16f, 0);
                 for (Cosmetic.Part p : c.parts()) part(m, p, out);
             }
-            case BOOTS -> boots(c, base, 2, out);
             default -> {
                 Matrix4f m = new Matrix4f(base);
                 if (c.id().equals("float_crystal")) {
@@ -71,17 +75,48 @@ public final class CosmeticMath {
         }
     }
 
-    /** Beide Stiefel: rechts, dann links gespiegelt. gap = Abstand von der Mitte (am Körper 2). */
-    static void boots(Cosmetic c, Matrix4f base, float gap, Sink out) {
-        for (int side : new int[]{1, -1}) {
-            boot(c, new Matrix4f(base).translate(-gap * side / 16f, 12 / 16f, 0), side, out);
+    /** Glatter, wehender Stoff: außen das Bild, innen das Futter. */
+    private static void cloth(CapeArt.Design d, Matrix4f base, float age, float speed, Sink out) {
+        Matrix4f m = new Matrix4f(base);
+        rotateAround(m, 0, 0, 2.3f, 5 + Math.min(speed, 1) * 48, 0, 0);
+        float[] y = new float[CapeArt.ROWS + 1], z = new float[CapeArt.ROWS + 1];
+        for (int row = 0; row <= CapeArt.ROWS; row++) {
+            y[row] = row * 16f / CapeArt.ROWS;
+            float down = y[row] / 16f;
+            z[row] = (float) Math.sin(age * 0.18f - y[row] * 0.45f) * down * (0.75f + speed) + down * down * 0.9f;
         }
+        for (int row = 0; row < CapeArt.ROWS; row++) {
+            // Falten: Stoff, der nach außen kippt, ist heller
+            float fold = 1 + Math.max(-0.22f, Math.min(0.18f, (z[row + 1] - z[row]) * 0.9f - 0.04f));
+            float y1 = y[row], y2 = y[row + 1], outer1 = 3 + z[row], outer2 = 3 + z[row + 1];
+            float inner1 = 2.4f + z[row], inner2 = 2.4f + z[row + 1];
+            for (int col = 0; col < CapeArt.COLS; col++) {
+                // Spalte 0 liegt von hinten gesehen links
+                float x1 = 5 - col * 10f / CapeArt.COLS, x2 = 5 - (col + 1) * 10f / CapeArt.COLS;
+                float ripple = fold * (1 + 0.06f * (float) Math.sin(col * 0.75f + 0.6f));
+                strip(m, out, scaled(d.at(col, row), ripple), x1, y1, outer1, x2, y1, outer1, x2, y2, outer2, x1, y2, outer2);
+            }
+            strip(m, out, scaled(d.lining(), fold * 0.85f), 5, y1, inner1, -5, y1, inner1, -5, y2, inner2, 5, y2, inner2);
+            // Seitenkanten
+            strip(m, out, scaled(d.at(0, row), 0.7f), 5, y1, inner1, 5, y1, outer1, 5, y2, outer2, 5, y2, inner2);
+            strip(m, out, scaled(d.at(CapeArt.COLS - 1, row), 0.7f), -5, y1, inner1, -5, y1, outer1, -5, y2, outer2,
+                    -5, y2, inner2);
+        }
+        float end = z[CapeArt.ROWS];
+        strip(m, out, scaled(d.lining(), 1.1f), 5, 0, 2.4f, -5, 0, 2.4f, -5, 0, 3, 5, 0, 3);
+        strip(m, out, scaled(d.lining(), 0.7f), 5, 16, 2.4f + end, -5, 16, 2.4f + end, -5, 16, 3 + end, 5, 16, 3 + end);
     }
 
-    /** Ein Stiefel; leg = Matrix des Beins, side 1 = rechts, -1 = links. */
-    public static void boot(Cosmetic c, Matrix4f leg, int side, Sink out) {
-        Matrix4f m = new Matrix4f(leg).scale(side, 1, 1);
-        for (Cosmetic.Part p : c.parts()) part(m, p, out);
+    private static void strip(Matrix4f m, Sink out, int color, float... p) {
+        for (int i = 0; i < p.length; i++) p[i] /= 16f;
+        quad(m, out, color, p);
+    }
+
+    private static int scaled(int argb, float f) {
+        int r = Math.min(255, (int) (((argb >> 16) & 255) * f));
+        int g = Math.min(255, (int) (((argb >> 8) & 255) * f));
+        int b = Math.min(255, (int) ((argb & 255) * f));
+        return (argb & 0xFF000000) | (r << 16) | (g << 8) | b;
     }
 
     /** Tier läuft rechts neben dem Spieler auf dem Boden (y 24 = Füße). */

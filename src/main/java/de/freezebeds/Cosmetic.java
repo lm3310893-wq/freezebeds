@@ -11,7 +11,7 @@ import java.util.Map;
  */
 public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
     public enum Slot {
-        HAT("Hüte"), FACE("Gesicht"), NECK("Körper"), CAPE("Capes"), WINGS("Flügel"), AURA("Auren"), PET("Tiere"), BOOTS("Boots");
+        HAT("Hüte"), FACE("Gesicht"), NECK("Körper"), CAPE("Capes"), WINGS("Flügel"), AURA("Auren"), PET("Tiere");
 
         public final String label;
 
@@ -167,43 +167,11 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
         return b.flake(cx, cy, 0.6f, 2, tip);
     }
 
-    // ---------------------------------------------------------------- Umhänge (Pixelbilder, 10 x 16)
+    // ---------------------------------------------------------------- Umhänge (gemalt in CapeArt)
 
-    private static void cape(String id, String name, int base, int c1, int c2, String... art) {
-        B b = new B();
-        for (int row = 0; row < 16; row++) {
-            String line = row < art.length && !art[row].isEmpty() ? art[row] : "..........";
-            int start = 0;
-            for (int col = 1; col <= 10; col++) {
-                if (col == 10 || line.charAt(col) != line.charAt(start)) {
-                    char ch = line.charAt(start);
-                    int color = ch == '#' ? c1 : ch == '+' ? c2 : base;
-                    b.box(-5 + start, row, 2.3f, -5 + col, row + 1, 3.0f, color);
-                    start = col;
-                }
-            }
-        }
-        add(id, name, Slot.CAPE, b);
+    private static void capes() {
+        for (CapeArt.Design d : CapeArt.list()) add(d.id(), d.name(), Slot.CAPE, new B());
     }
-
-    private static final String[] SNOWFLAKE = {"", "", "....##....", ".#..##..#.", "..#.##.#..", "...####...",
-            "##########", "##########", "...####...", "..#.##.#..", ".#..##..#.", "....##....", "", "++++++++++"};
-    private static final String[] PEAKS = {"", "..++......", "..++......", "", "......#...", ".....###..",
-            "..#..###..", ".###.#+#+.", ".###+++++.", "#+++++++++", "++++++++++", "++++++++++"};
-    private static final String[] AURORA = {"", "#.........", "##...+....", ".##..++...", "..##..++..",
-            "...##..++.", "....##..++", "#....##..+", "##....##..", ".##....##.", "..##....##", "...##....#"};
-    private static final String[] FLAME = {"", "", "", "", "....#.....", "....##....", "...###..#.", ".#.####.#.",
-            ".####+###.", "###+++###.", "##++++++##", "##++++++##", "###++++###", ".########."};
-    private static final String[] HEART = {"", "", "", ".##....##.", "####..####", "##########", "##++######",
-            ".########.", "..######..", "...####...", "....##...."};
-    private static final String[] BOLT = {"", "......###.", ".....###..", "....###...", "...###....",
-            "..#######.", ".....###..", "....###...", "...##.....", "..##......", "..#......."};
-    private static final String[] MOON = {"", "...###....", "..##...+..", ".##.......", ".##.....+.",
-            ".##.......", ".###......", "..####.##.", "...#####..", "", ".+.....+..", "", "....+....."};
-    private static final String[] STRIPES = {"##########", "##########", "", "", "++++++++++", "++++++++++", "", "",
-            "##########", "##########", "", "", "++++++++++", "++++++++++"};
-    private static final String[] GEM = {"", "", "....##....", "...#++#...", "..#++++#..", ".#++##++#.",
-            ".#+####+#.", "..#+##+#..", "...#++#...", "....##...."};
 
     private record Hue(String id, String prefix, int light, int mid, int dark) {}
 
@@ -234,50 +202,8 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
         wings();
         auras();
         pets();
-        boots();
         variants();
-        legends();
         petVariants();
-    }
-
-    // ---------------------------------------------------------------- Gold-Capes (# = Motiv, + = Rand)
-
-    private static void legend(String id, String name, int base, int motif, String... middle) {
-        String[] art = new String[16];
-        art[0] = "++++++++++";
-        art[15] = "++++++++++";
-        for (int i = 0; i < 14; i++) {
-            String line = i < middle.length && !middle[i].isEmpty() ? middle[i] : "........";
-            art[i + 1] = "+" + line + "+";
-        }
-        cape("leg_" + id, name, base, motif, 0xFFFFC52E, art);
-    }
-
-    private static void legends() {
-        legend("dragon", "Drachenkönig", 0xFF1A0A0A, 0xFFFF4A2A,
-                "", "#......#", "##....##", ".##..##.", ".######.", "##.##.##", "########", ".######.",
-                "..####..", "..#..#..", "...##...");
-        legend("phoenix", "Phönixkönig", 0xFF2A0C04, 0xFFFF9A1A,
-                "", "#......#", "#......#", "##.##.##", "########", ".######.", "..####..", "...##...",
-                "..####..", ".#.##.#.", "#..##..#", "...##...");
-        legend("crown", "Königscape", 0xFF3A0F5C, 0xFFFFE066,
-                "", "", "", "#..##..#", "##.##.##", "########", "########", "", "########", "",
-                "...##...", "..####..", "...##...");
-        legend("wolf", "Frostwolf", 0xFF0A1A38, 0xFFE8F6FF,
-                "", "#......#", "##....##", "###..###", "########", "#..##..#", "########", "###..###",
-                ".##..##.", "..####..", "...##...");
-        legend("galaxy", "Sternenherrscher", 0xFF0C0626, 0xFFB9A6FF,
-                "...#....", ".......#", "..##....", ".####...", "######..", ".####...", "..##..#.", "......##",
-                ".#.....#", "....##..", "...####.", "....##..", ".#......");
-        legend("skull", "Schattenschädel", 0xFF101014, 0xFFF2F2F2,
-                "", "", "..####..", ".######.", "########", "#..##..#", "#..##..#", "########", ".##..##.",
-                "..####..", "..#.#.#.");
-        legend("sword", "Goldklinge", 0xFF0E2A44, 0xFF9FEAFF,
-                "...##...", "...##...", "...##...", "...##...", "...##...", "...##...", "...##...", "...##...",
-                "########", "...##...", "...##...", "..####..");
-        legend("freeze", "Freeze Legende", 0xFF0B3A66, 0xFFFFFFFF,
-                "", "...##...", ".#.##.#.", "..####..", "########", "..####..", ".#.##.#.", "...##...", "",
-                ".######.", ".....##.", "..#####.", ".....##.", ".....##.");
     }
 
     private static void petVariants() {
@@ -302,78 +228,15 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
         add(id, name, c.slot(), b);
     }
 
-    // ---------------------------------------------------------------- Boots (rechtes Bein, links wird gespiegelt)
-    // Bein-Koordinaten: x -2..2 (außen = -x), y 0..12 (12 = Sohle), vorne = -z
-
-    private static B sneaker(int main, int sole, int accent) {
-        return new B().box(-2.4f, 9, -2.4f, 2.4f, 11.6f, 2.4f, main).box(-2.4f, 10.4f, -3.6f, 2.4f, 11.6f, -2.4f, main)
-                .box(-2.6f, 11.4f, -3.8f, 2.6f, 12.4f, 2.6f, sole).box(-2.6f, 9.8f, -1.4f, -2.4f, 10.6f, 1.8f, accent)
-                .box(-1.2f, 9.2f, -2.7f, 1.2f, 9.6f, -2.4f, accent).box(-1.2f, 10, -2.7f, 1.2f, 10.4f, -2.4f, accent);
-    }
-
-    private static B knight(int metal, int trim, int gem) {
-        return new B().box(-2.5f, 6.5f, -2.5f, 2.5f, 12.4f, 2.5f, metal).box(-2.7f, 6, -2.7f, 2.7f, 7.2f, 2.7f, trim)
-                .box(-2.5f, 10.8f, -3.8f, 2.5f, 12.4f, -2.5f, metal).box(-2.7f, 11.8f, -4, 2.7f, 12.5f, 2.7f, trim)
-                .turned(0, 8.4f, -2.7f, 1.4f, 1.4f, 0.4f, gem, 0, 0, 45);
-    }
-
-    private static B winged(int main, int trim, int wing) {
-        B b = new B().box(-2.4f, 8, -2.4f, 2.4f, 12.3f, 2.4f, main).box(-2.4f, 10.8f, -3.5f, 2.4f, 12.3f, -2.4f, main)
-                .box(-2.6f, 7.6f, -2.6f, 2.6f, 8.6f, 2.6f, trim);
-        for (int i = 0; i < 4; i++) {
-            b.beam(-2.6f, 10.2f - i * 0.7f, 0.6f + i * 0.2f, 3 + i * 0.9f, 0.8f, 0.3f, 195 + i * 12, wing);
-        }
-        return b;
-    }
-
-    private static B skate(int main, int lace, int blade) {
-        return new B().box(-2.4f, 7.5f, -2.4f, 2.4f, 11.2f, 2.4f, main).box(-2.4f, 9.6f, -3.4f, 2.4f, 11.2f, -2.4f, main)
-                .box(-0.9f, 8, -2.7f, 0.9f, 9.4f, -2.4f, lace).box(-0.4f, 11.2f, -2.6f, 0.4f, 12, -1.6f, blade)
-                .box(-0.4f, 11.2f, 1, 0.4f, 12, 2, blade).box(-0.3f, 12, -4, 0.3f, 12.6f, 3, blade)
-                .turned(0, 11.6f, -4, 0.6f, 1.4f, 0.6f, blade, 30, 0, 0);
-    }
-
-    private static B rocket(int main, int trim, int flame) {
-        return new B().box(-2.5f, 8, -2.5f, 2.5f, 12.4f, 2.5f, main).box(-2.5f, 10.8f, -3.6f, 2.5f, 12.4f, -2.5f, trim)
-                .box(-2.7f, 9, -0.8f, -2.5f, 11, 0.8f, trim).box(-1.8f, 8.5f, 2.5f, 1.8f, 11, 3.8f, trim)
-                .box(-1.2f, 11, 2.7f, 1.2f, 12.4f, 3.6f, flame).box(-0.7f, 12.4f, 2.9f, 0.7f, 13.6f, 3.4f, 0xFFFFF3B0);
-    }
-
-    private static B fluffy(int main, int inner, int eye) {
-        return new B().box(-2.6f, 9.4f, -2.6f, 2.6f, 12.4f, 2.6f, main).box(-2.4f, 10, -4.4f, 2.4f, 12.4f, -2.6f, main)
-                .turned(-1.2f, 9.2f, -3.2f, 0.9f, 2.6f, 0.6f, main, -15, 0, -12).turned(1.2f, 9.2f, -3.2f, 0.9f, 2.6f, 0.6f, main, -15, 0, 12)
-                .box(-1.4f, 10.6f, -4.6f, -0.6f, 11.4f, -4.4f, eye).box(0.6f, 10.6f, -4.6f, 1.4f, 11.4f, -4.4f, eye)
-                .box(-0.4f, 11.4f, -4.7f, 0.4f, 11.9f, -4.4f, inner);
-    }
-
-    private static void boots() {
-        add("boots_sneaker", "Sneaker", Slot.BOOTS, sneaker(0xF4F6FA, 0xC9D2DE, 0x35B6FF));
-        add("boots_knight", "Ritterstiefel", Slot.BOOTS, knight(0x9AA5B1, 0x5A6572, 0xE53935));
-        add("boots_wing", "Götterboten", Slot.BOOTS, winged(0xC89B1E, 0xFFD54F, 0xFFFFFF));
-        add("boots_skate", "Schlittschuhe", Slot.BOOTS, skate(0xF2F6FF, 0x2E86C1, 0xB8C4D0));
-        add("boots_rocket", "Raketenstiefel", Slot.BOOTS, rocket(0x3B4652, 0xC62828, 0xFF8C1A));
-        add("boots_bunny", "Hasenpantoffeln", Slot.BOOTS, fluffy(0xFFFFFF, 0xFF9EBB, 0x222222));
-    }
-
     // ---------------------------------------------------------------- Farbvarianten
 
     private static void variants() {
-        String[][] capeArt = {SNOWFLAKE, PEAKS, AURORA, FLAME, HEART, BOLT, MOON, GEM, STRIPES};
-        String[] capeNames = {"flocke", "berge", "licht", "flamme", "herz", "blitz", "mond", "juwel", "streifen"};
         for (Hue h : HUES) {
             int light = 0xFF000000 | h.light, mid = 0xFF000000 | h.mid, dark = 0xFF000000 | h.dark;
             add("v_angel_" + h.id, h.prefix + "engel", Slot.WINGS, feathers(light, mid, dark, dark));
             add("v_dragon_" + h.id, h.prefix + "drache", Slot.WINGS, bat(dark, 0xD9000000 | h.mid, light));
             add("v_crystal_" + h.id, h.prefix + "kristall", Slot.WINGS, crystal(0xD9000000 | h.light, 0xD9000000 | h.mid, 0xFFFFFF));
             add("v_moth_" + h.id, h.prefix + "falter", Slot.WINGS, butterfly(dark, mid, light));
-            for (int i = 0; i < capeArt.length; i++) {
-                String n = capeNames[i];
-                cape("v_c" + i + "_" + h.id, h.prefix + n, dark, light, mid, capeArt[i]);
-            }
-            add("v_sneak_" + h.id, h.prefix + "sneaker", Slot.BOOTS, sneaker(mid, light, dark));
-            add("v_knight_" + h.id, h.prefix + "stiefel", Slot.BOOTS, knight(mid, dark, light));
-            add("v_hermes_" + h.id, h.prefix + "boten", Slot.BOOTS, winged(dark, mid, light));
-            add("v_skate_" + h.id, h.prefix + "kufen", Slot.BOOTS, skate(mid, light, dark));
             add("v_beanie_" + h.id, h.prefix + "mütze", Slot.HAT, new B().box(-4.6f, -9.4f, -4.6f, 4.6f, -6.8f, 4.6f, dark)
                     .box(-4, -11, -4, 4, -9.4f, 4, mid).box(-4.65f, -8.4f, -4.65f, 4.65f, -7.8f, 4.65f, light)
                     .box(-1.6f, -13.6f, -1.6f, 1.6f, -11, 1.6f, light));
@@ -411,21 +274,6 @@ public record Cosmetic(String id, String name, Slot slot, List<Part> parts) {
         add("wings_mech", "Mech-Flügel", Slot.WINGS, mech(0xB8C4D0, 0x3B4652, 0x3FE0FF));
         add("wings_neon", "Neon-Klingen", Slot.WINGS, mech(0x1A1A2E, 0x0F0F1A, 0xFF2FD0));
         add("wings_flake", "Schneeflocken-Flügel", Slot.WINGS, flakeWings(0xBFE9FF, 0xFFFFFF));
-    }
-
-    private static void capes() {
-        cape("cape_ice", "Schneeflocke", 0x2E86C1, 0xFFFFFF, 0xBDE6FF, SNOWFLAKE);
-        cape("cape_peaks", "Eisberge", 0x0E2A52, 0xFFFFFF, 0x7FC4EA, PEAKS);
-        cape("cape_aurora", "Polarlicht", 0x081028, 0x3CF2A0, 0x8A6CFF, AURORA);
-        cape("cape_night", "Mondnacht", 0x10182F, 0xFFE9A8, 0xFFFFFF, MOON);
-        cape("cape_red", "Flamme", 0x3B0A0A, 0xFF6D00, 0xFFEB3B, FLAME);
-        cape("cape_heart", "Herz", 0x2A0F20, 0xFF4F81, 0xFFC1D5, HEART);
-        cape("cape_bolt", "Blitz", 0x15151F, 0xFFE234, 0xFFFFFF, BOLT);
-        cape("cape_gem", "Frostjuwel", 0x0B1F3A, 0x9FEAFF, 0x35A7E0, GEM);
-        cape("cape_candy", "Zuckerstange", 0xFFFFFF, 0xD32F2F, 0x2E7D32, STRIPES);
-        cape("cape_gold", "Goldjuwel", 0x20160A, 0xFFD54F, 0xFF9F1C, GEM);
-        cape("cape_void", "Leere", 0x0A0612, 0xB14CFF, 0x4A1A7A, AURORA);
-        cape("cape_emerald", "Waldberge", 0x0C2A1C, 0xE8FFF2, 0x35B37E, PEAKS);
     }
 
     private static void hats() {

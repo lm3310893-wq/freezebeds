@@ -59,6 +59,9 @@ public class Config {
                     if (c.cosmetics == null) c.cosmetics = new HashMap<>();
                     if (c.relayUrl == null) c.relayUrl = "";
                     if (c.outfits == null) c.outfits = new ArrayList<>();
+                    // Teile, die es nicht mehr gibt (z. B. Boots), ablegen
+                    c.cosmetics.values().removeIf(id -> Cosmetic.byId(id) == null);
+                    c.outfits.forEach(o -> o.values().removeIf(id -> Cosmetic.byId(id) == null));
                     return c;
                 }
             }

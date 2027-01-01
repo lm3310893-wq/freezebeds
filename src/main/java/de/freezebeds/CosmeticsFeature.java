@@ -39,17 +39,6 @@ public class CosmeticsFeature extends FeatureRenderer<PlayerEntityRenderState, P
         for (String id : ids) {
             Cosmetic c = Cosmetic.byId(id);
             if (c == null) continue;
-            if (c.slot() == Cosmetic.Slot.BOOTS) {
-                for (int side : new int[]{1, -1}) {
-                    matrices.push();
-                    (side == 1 ? getContextModel().rightLeg : getContextModel().leftLeg).applyTransform(matrices);
-                    queue.submitCustom(matrices, RenderLayers.debugQuads(), (entry, out) ->
-                            CosmeticMath.boot(c, entry.getPositionMatrix(), side,
-                                    (x, y, z, color) -> out.vertex(x, y, z).color(color)));
-                    matrices.pop();
-                }
-                continue;
-            }
             if (c.slot() == Cosmetic.Slot.PET && petWalks && upright) {
                 float sink = state.isInSneakingPose ? 2 : 0;
                 queue.submitCustom(matrices, RenderLayers.debugQuads(), (entry, out) ->

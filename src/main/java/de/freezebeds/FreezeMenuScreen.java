@@ -153,7 +153,7 @@ public class FreezeMenuScreen extends Screen {
             y += gap;
         }
         if (y + 10 < py + ph - 6) {
-            ctx.drawCenteredTextWithShadow(textRenderer, "v1.9.0 · Asax", px + 54, py + ph - 17, 0xFF55627A);
+            ctx.drawCenteredTextWithShadow(textRenderer, "v2.0.0 · Asax", px + 54, py + ph - 17, 0xFF55627A);
         }
 
         int x = px + 108;
@@ -287,7 +287,7 @@ public class FreezeMenuScreen extends Screen {
                 ctx.getMatrices().scale(2f, 2f);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Asax", 0, 0, 0xFFFFD54F);
                 ctx.getMatrices().popMatrix();
-                ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.9.0 für 1.21.11", mid, top + 76, WHITE);
+                ctx.drawCenteredTextWithShadow(textRenderer, "Version 2.0.0 für 1.21.11", mid, top + 76, WHITE);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Cosmetics sind gratis.", mid, top + 90, GREY);
             }
         }
@@ -342,7 +342,7 @@ public class FreezeMenuScreen extends Screen {
         sliders.add(new Slider(sx, y, sw, v -> c.hitColor = (c.hitColor & ~(255 << shift)) | (v << shift)));
     }
 
-    private static final Cosmetic.Slot[] CATEGORIES = {Cosmetic.Slot.CAPE, Cosmetic.Slot.WINGS, Cosmetic.Slot.BOOTS,
+    private static final Cosmetic.Slot[] CATEGORIES = {Cosmetic.Slot.CAPE, Cosmetic.Slot.WINGS,
             Cosmetic.Slot.PET, Cosmetic.Slot.HAT, Cosmetic.Slot.FACE, Cosmetic.Slot.NECK, Cosmetic.Slot.AURA};
     private static final int PURPLE = 0xFF8A5CF0;
     /** Pro Kategorie: "Nichts", dann Gold, Lila, Blau, Grün. */

@@ -21,25 +21,25 @@ public enum Rarity {
     private static final Set<String> LEGENDS = Set.of(
             "wings_angel", "wings_phoenix", "wings_gold", "wings_galaxy", "wings_dragon",
             "v_angel_blackgold", "v_angel_gold", "v_dragon_gold", "v_crystal_gold",
-            "boots_wing", "boots_rocket", "v_hermes_gold", "v_knight_gold", "v_sneak_blackgold",
             "pet_dragon", "v_pdragon_gold", "v_pfox_gold", "v_pcube_gold",
             "crown", "crown_gold", "halo", "v_tophat_blackgold", "aura_magic", "icesword");
 
     public static Rarity of(Cosmetic c) {
         String id = c.id();
-        if (id.startsWith("leg_") || LEGENDS.contains(id)) return GOLD;
+        if (id.startsWith("cape_g_") || LEGENDS.contains(id)) return GOLD;
+        if (id.startsWith("cape_p_")) return PURPLE;
+        if (id.startsWith("cape_b_")) return BLUE;
+        if (id.startsWith("cape_n_")) return GREEN;
         if (id.startsWith("v_")) {
-            if (id.startsWith("v_angel_") || id.startsWith("v_dragon_") || id.startsWith("v_hermes_")
-                    || id.startsWith("v_pdragon_")) return PURPLE;
-            if (id.startsWith("v_crystal_") || id.startsWith("v_moth_") || id.startsWith("v_knight_")
-                    || id.startsWith("v_wizard_") || id.startsWith("v_pfox_") || id.startsWith("v_c2_")
-                    || id.startsWith("v_c3_") || id.startsWith("v_c5_") || id.startsWith("v_c7_")) return BLUE;
+            if (id.startsWith("v_angel_") || id.startsWith("v_dragon_") || id.startsWith("v_pdragon_")) return PURPLE;
+            if (id.startsWith("v_crystal_") || id.startsWith("v_moth_") || id.startsWith("v_wizard_")
+                    || id.startsWith("v_pfox_")) return BLUE;
             return GREEN;
         }
         // selbst gezeichnete Teile
         return switch (c.slot()) {
             case WINGS, CAPE -> PURPLE;
-            case BOOTS, PET, AURA, HAT -> BLUE;
+            case PET, AURA, HAT -> BLUE;
             case FACE, NECK -> GREEN;
         };
     }

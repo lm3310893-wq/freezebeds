@@ -95,12 +95,11 @@ public final class Mannequin {
     static Raster card(int w, int h, Cosmetic item, float turn, float age) {
         boolean back = item.id().equals("backpack") || item.id().equals("icesword");
         float spin = switch (item.slot()) {
-            case CAPE -> 140;
+            case CAPE -> 148;
             case WINGS -> 164;
-            case BOOTS -> 40;
             default -> back ? 212 : 32;
         };
-        float tilt = item.slot() == Cosmetic.Slot.AURA ? 0.45f : item.slot() == Cosmetic.Slot.CAPE ? 0.42f : 0.3f;
+        float tilt = item.slot() == Cosmetic.Slot.AURA ? 0.45f : item.slot() == Cosmetic.Slot.CAPE ? 0.22f : 0.3f;
         // Mitte des Teils suchen: darum dreht es sich, sonst wandert es beim Drehen zur Seite
         float[] min = {1e9f, 1e9f, 1e9f}, max = {-1e9f, -1e9f, -1e9f};
         emitCard(item, 8f, (x, y, z, color) -> {
@@ -129,17 +128,13 @@ public final class Mannequin {
         Projection turned = projection(cx, cy, scale, spin + turn, tilt);
         add(r, (x, y, z) -> turned.apply(x - mx, y - my, z - mz), sink -> emitCard(item, age, sink));
         r.finish();
-        r.outline(2);
+        r.outline(item.slot() == Cosmetic.Slot.CAPE ? 3 : 2);
         r.shadow(w, Math.min(h * 2 - h * 0.09f, cy + box[3] * scale + h * 0.1f), w * 0.55f, h * 0.08f);
         return r.half();
     }
 
     private static void emitCard(Cosmetic item, float age, CosmeticMath.Sink sink) {
-        if (item.slot() == Cosmetic.Slot.BOOTS) CosmeticMath.boots(item, new Matrix4f(), 3.6f, sink);
-        // Capes auf der Karte dicker, damit man die Seite sieht
-        else if (item.slot() == Cosmetic.Slot.CAPE) {
-            CosmeticMath.emit(item, new Matrix4f().scale(1, 1, 3.5f), age, 0f, sink);
-        } else CosmeticMath.emit(item, new Matrix4f(), age, 0f, sink);
+        CosmeticMath.emit(item, new Matrix4f(), age, 0f, sink);
     }
 
     private static Projection projection(float cx, float cy, float scale, float spin, float tilt) {
