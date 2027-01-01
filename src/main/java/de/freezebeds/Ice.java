@@ -8,6 +8,13 @@ import java.util.Random;
 public final class Ice {
     /** Eiszapfen, die von der Kante y nach unten hängen. */
     public static void icicles(DrawContext ctx, int x1, int x2, int y, int maxLength, long seed) {
+        int w = x2 - x1;
+        if (w <= 0) return;
+        Tex.painted(ctx, "icicles:" + w + ":" + maxLength + ":" + seed, x1, y - 2, w, maxLength + 4,
+                p -> icicles(p, 0, w, 2, maxLength, seed));
+    }
+
+    private static void icicles(Painter ctx, int x1, int x2, int y, int maxLength, long seed) {
         Random r = new Random(seed);
         for (int x = x1; x < x2 - 3; ) {
             int w = 3 + r.nextInt(5);
@@ -39,22 +46,26 @@ public final class Ice {
         return c;
     }
 
-    /** Abgerundete Fläche mit Farbverlauf und Rand. */
+    /** Abgerundete Fläche mit Farbverlauf und Rand (einmal berechnet, dann ein Bild). */
     public static void round(DrawContext ctx, int x, int y, int w, int h, int radius, int top, int bottom, int border) {
-        radius = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
-        for (int i = 0; i < h; i++) {
-            int in = inset(i, h, radius);
-            int x1 = x + in, x2 = x + w - in;
-            if (i == 0 || i == h - 1) {
-                ctx.fill(x1, y + i, x2, y + i + 1, border);
-                continue;
+        if (w <= 0 || h <= 0) return;
+        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        String key = "round:" + w + ":" + h + ":" + r + ":" + top + ":" + bottom + ":" + border;
+        Tex.painted(ctx, key, x, y, w, h, p -> {
+            for (int i = 0; i < h; i++) {
+                int in = inset(i, h, r);
+                int x1 = in, x2 = w - in;
+                if (i == 0 || i == h - 1) {
+                    p.fill(x1, i, x2, i + 1, border);
+                    continue;
+                }
+                // Rand so breit, dass die Rundung geschlossen bleibt
+                int edge = Math.max(1, Math.max(inset(i - 1, h, r), inset(i + 1, h, r)) - in);
+                p.fill(x1, i, x1 + edge, i + 1, border);
+                p.fill(x2 - edge, i, x2, i + 1, border);
+                p.fill(x1 + edge, i, x2 - edge, i + 1, mix(top, bottom, i / (float) h));
             }
-            // Rand so breit, dass die Rundung geschlossen bleibt
-            int edge = Math.max(1, Math.max(inset(i - 1, h, radius), inset(i + 1, h, radius)) - in);
-            ctx.fill(x1, y + i, x1 + edge, y + i + 1, border);
-            ctx.fill(x2 - edge, y + i, x2, y + i + 1, border);
-            ctx.fill(x1 + edge, y + i, x2 - edge, y + i + 1, mix(top, bottom, i / (float) h));
-        }
+        });
     }
 
     /** Eisfläche mit Glanz und hellem Rand. */
@@ -64,7 +75,7 @@ public final class Ice {
         ctx.fill(x + radius, y + 2, x + w - radius, y + 3, 0x45FFFFFF);
     }
 
-    private static void mountains(DrawContext ctx, int width, int height, int base, int amplitude, double seed,
+    private static void mountains(Painter ctx, int width, int height, int base, int amplitude, double seed,
                                   int rock, int snow) {
         for (int x = 0; x < width; x += 2) {
             double a = Math.abs((x / 93.0 + seed) % 2 - 1);
@@ -76,7 +87,7 @@ public final class Ice {
         }
     }
 
-    private static void tree(DrawContext ctx, int x, int ground, int size) {
+    private static void tree(Painter ctx, int x, int ground, int size) {
         ctx.fill(x - 1, ground - 3, x + 2, ground + 1, 0xFF3A2A24);
         for (int layer = 0; layer < 3; layer++) {
             int bottom = ground - 2 - layer * size / 4;
@@ -88,7 +99,7 @@ public final class Ice {
         }
     }
 
-    private static void crystal(DrawContext ctx, int x, int ground, int h, int w) {
+    private static void crystal(Painter ctx, int x, int ground, int h, int w) {
         for (int i = -w; i <= w; i++) {
             int top = ground - h + Math.abs(i) * h / (w * 3);
             ctx.fillGradient(x + i, top, x + i + 1, ground, i < 0 ? 0xF0D8F6FF : 0xF07FCBF5, 0xC02A78B8);
@@ -109,17 +120,23 @@ public final class Ice {
         }
 
         // Polarlicht
-        for (int x = 0; x < width; x += 3) {
+        for (int x = 0; x < width; x += 8) {
             for (int band = 0; band < 2; band++) {
                 int y = (int) (height * (0.16 + band * 0.11)
                         + Math.sin(x / 61.0 + t * 0.35 + band * 2) * 14 + Math.sin(x / 23.0 - t * 0.6) * 4);
                 int color = band == 0 ? 0x3CF2B0 : 0x8A7CFF;
                 int a = (int) (44 + 30 * Math.sin(x / 37.0 + t + band));
-                ctx.fillGradient(x, y - 26, x + 3, y, color, (a << 24) | color);
-                ctx.fillGradient(x, y, x + 3, y + 7, (a << 24) | color, color);
+                ctx.fillGradient(x, y - 26, x + 8, y, color, (a << 24) | color);
+                ctx.fillGradient(x, y, x + 8, y + 7, (a << 24) | color, color);
             }
         }
 
+        // alles, was stillsteht, ist ein einziges Bild
+        Tex.painted(ctx, "scene:" + width + "x" + height, 0, 0, width, height, p -> landscape(p, width, height));
+        Snow.flakes(ctx, 0, 0, width, height, 90, 225);
+    }
+
+    private static void landscape(Painter ctx, int width, int height) {
         // Mond mit Lichthof
         int mx = width - 52, my = 34;
         for (int ring = 3; ring >= 0; ring--) disc(ctx, mx, my, 13 + ring * 4, ring == 0 ? 0xFFEAF7FF : 0x14BDE6FF);
@@ -145,10 +162,9 @@ public final class Ice {
         crystal(ctx, width - width / 9 - 58, height - 2, 16, 3);
 
         icicles(ctx, 0, width, 0, 20, 11);
-        Snow.flakes(ctx, 0, 0, width, height, 200, 225);
     }
 
-    private static void disc(DrawContext ctx, int cx, int cy, int radius, int color) {
+    private static void disc(Painter ctx, int cx, int cy, int radius, int color) {
         for (int y = -radius; y <= radius; y++) {
             int half = (int) Math.sqrt(radius * radius - y * y);
             ctx.fill(cx - half, cy + y, cx + half + 1, cy + y + 1, color);

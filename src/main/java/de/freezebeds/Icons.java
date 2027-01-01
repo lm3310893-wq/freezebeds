@@ -38,10 +38,12 @@ public final class Icons {
     public static void draw(DrawContext ctx, String name, int x, int y, int color) {
         String[] rows = ART.get(name);
         if (rows == null) return;
-        for (int row = 0; row < rows.length; row++) {
-            for (int col = 0; col < rows[row].length(); col++) {
-                if (rows[row].charAt(col) == '#') ctx.fill(x + col, y + row, x + col + 1, y + row + 1, color);
+        Tex.painted(ctx, "icon:" + name + ":" + color, x, y, 9, 9, p -> {
+            for (int row = 0; row < rows.length; row++) {
+                for (int col = 0; col < rows[row].length(); col++) {
+                    if (rows[row].charAt(col) == '#') p.fill(col, row, col + 1, row + 1, color);
+                }
             }
-        }
+        });
     }
 }

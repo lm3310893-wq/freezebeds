@@ -153,7 +153,7 @@ public class FreezeMenuScreen extends Screen {
             y += gap;
         }
         if (y + 10 < py + ph - 6) {
-            ctx.drawCenteredTextWithShadow(textRenderer, "v1.8.0 · Asax", px + 54, py + ph - 17, 0xFF55627A);
+            ctx.drawCenteredTextWithShadow(textRenderer, "v1.9.0 · Asax", px + 54, py + ph - 17, 0xFF55627A);
         }
 
         int x = px + 108;
@@ -287,7 +287,7 @@ public class FreezeMenuScreen extends Screen {
                 ctx.getMatrices().scale(2f, 2f);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Asax", 0, 0, 0xFFFFD54F);
                 ctx.getMatrices().popMatrix();
-                ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.8.0 für 1.21.11", mid, top + 76, WHITE);
+                ctx.drawCenteredTextWithShadow(textRenderer, "Version 1.9.0 für 1.21.11", mid, top + 76, WHITE);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Cosmetics sind gratis.", mid, top + 90, GREY);
             }
         }
@@ -345,6 +345,19 @@ public class FreezeMenuScreen extends Screen {
     private static final Cosmetic.Slot[] CATEGORIES = {Cosmetic.Slot.CAPE, Cosmetic.Slot.WINGS, Cosmetic.Slot.BOOTS,
             Cosmetic.Slot.PET, Cosmetic.Slot.HAT, Cosmetic.Slot.FACE, Cosmetic.Slot.NECK, Cosmetic.Slot.AURA};
     private static final int PURPLE = 0xFF8A5CF0;
+    /** Pro Kategorie: "Nichts", dann Gold, Lila, Blau, Grün. */
+    private static final Map<Cosmetic.Slot, List<Cosmetic>> BY_SLOT = bySlot();
+
+    private static Map<Cosmetic.Slot, List<Cosmetic>> bySlot() {
+        Map<Cosmetic.Slot, List<Cosmetic>> map = new HashMap<>();
+        for (Cosmetic.Slot s : Cosmetic.Slot.values()) {
+            List<Cosmetic> items = new ArrayList<>(Cosmetic.ALL.stream().filter(item -> item.slot() == s)
+                    .sorted(Comparator.comparing(Rarity::of)).toList());
+            items.add(0, null);
+            map.put(s, items);
+        }
+        return map;
+    }
 
     /** Eigenes, großes Fenster: links die Figur, rechts Kategorien und Karten. */
     private void cosmeticsWindow(DrawContext ctx, int mouseX, int mouseY) {
@@ -389,6 +402,8 @@ public class FreezeMenuScreen extends Screen {
             int ry = ringY + (int) (Math.sin(a) * 6);
             ctx.fill(rx - 1, ry, rx + 2, ry + 1, i % 4 == 0 ? 0xFFC9A8FF : PURPLE);
         }
+        // dreht sich langsam von selbst, solange man nicht zieht
+        if (!turning) previewSpin = (previewSpin + step * 1.1f) % 360;
         // Figur unterhalb der beiden Textzeilen
         ctx.enableScissor(lx + 2, top + 26, lx + lw - 2, top + previewH - 2);
         Mannequin.draw(ctx, lx + 2, top + 28, lx + lw - 2, top + previewH - 10, previewSpin);
@@ -434,7 +449,7 @@ public class FreezeMenuScreen extends Screen {
         int tw = rw / 4;
         for (int i = 0; i < CATEGORIES.length; i++) {
             Cosmetic.Slot s = CATEGORIES[i];
-            long count = Cosmetic.ALL.stream().filter(item -> item.slot() == s).count();
+            int count = BY_SLOT.get(s).size() - 1;
             darkButton(ctx, mouseX, mouseY, rx + i % 4 * tw, top + i / 4 * 17, tw - 2, 15, s.label + " " + count,
                     s == slot, () -> {
                         slot = s;
@@ -443,12 +458,8 @@ public class FreezeMenuScreen extends Screen {
         }
 
         // ---- Karten
-        // erst Gold, dann Lila, Blau, Grün
-        List<Cosmetic> items = new ArrayList<>(Cosmetic.ALL.stream().filter(item -> item.slot() == slot)
-                .sorted(Comparator.comparing(Rarity::of)).toList());
-        items.add(0, null);
+        List<Cosmetic> items = BY_SLOT.get(slot);
         String selected = c.cosmetics.get(slot.name());
-        float age = (System.currentTimeMillis() % 3_600_000L) / 50f;
         int listTop = top + 37;
         int areaW = rw - 7;
         int areaH = bottom - listTop;
@@ -481,7 +492,7 @@ public class FreezeMenuScreen extends Screen {
                 ctx.getMatrices().popMatrix();
             } else {
                 ctx.enableScissor(cx + 2, cy + 2, cx + w - 2, cy + h - 12);
-                Mannequin.item(ctx, cx + 6, cy + 6, cx + w - 6, cy + h - 15, item, hover || rarity == Rarity.GOLD ? age : 8f);
+                Mannequin.item(ctx, cx + 3, cy + 3, cx + w - 3, cy + h - 12, item, hover);
                 ctx.disableScissor();
             }
             // lange Namen verkleinern statt abschneiden
@@ -582,7 +593,7 @@ public class FreezeMenuScreen extends Screen {
                 i -> i == 0 ? "Vanilla" : items.get(i - 1).name(),
                 i -> i == 0 ? CrystalStyle.byId(selected) == null : items.get(i - 1).id().equals(selected),
                 (i, x1, y1, x2, y2, hover) -> Cards.crystal(ctx, x1, y1, x2, y2, i == 0 ? null : items.get(i - 1),
-                        hover ? age : 12f),
+                        hover ? age : 12f, hover),
                 i -> {
                     FreezeBeds.config.crystalStyle = i == 0 ? "" : items.get(i - 1).id();
                     FreezeBeds.config.save();

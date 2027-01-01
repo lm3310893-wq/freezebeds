@@ -6,13 +6,9 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.util.Identifier;
-import org.joml.Matrix3x2f;
 import org.joml.Matrix4f;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /** Vorschaubilder für die Kristall- und Himmel-Karten. */
@@ -20,62 +16,46 @@ public final class Cards {
     private static final int TW = 96, TH = 72;
     private static final Map<String, Identifier> SKIES = new HashMap<>();
 
-    private record Face(float depth, float[] p, int color) {}
-
-    public static void crystal(DrawContext ctx, int x1, int y1, int x2, int y2, CrystalStyle style, float age) {
+    /** Kristall-Vorschau als fertiges Bild; unter der Maus dreht sie sich. */
+    public static void crystal(DrawContext ctx, int x1, int y1, int x2, int y2, CrystalStyle style, float age,
+                               boolean hover) {
+        int w = x2 - x1, h = y2 - y1;
+        if (w <= 4 || h <= 4) return;
         ctx.fillGradient(x1, y1, x2, y2, 0xFF2A1A45, 0xFF0C0818);
-        float scale = Math.min((x2 - x1) / 30f, (y2 - y1) / 34f);
-        float cx = (x1 + x2) / 2f, cy = (y1 + y2) / 2f - 4 * scale;
-        List<Face> faces = new ArrayList<>();
-        // Obsidian-Sockel
-        CosmeticMath.part(new Matrix4f().translate(0, 14 / 16f, 0).rotateY(0.78f),
-                new Cosmetic.Part(-6, -4, -6, 6, 5, 6, 0xFF24163A, 0, 0, 0, 0, 0, 0), collect(faces, cx, cy, scale));
-        if (style == null) {
-            // Vanilla: angedeuteter Original-Kristall
-            CrystalStyle plain = new CrystalStyle("", "", CrystalStyle.Frame.THICK, 0xFFD8D8E8, 0xFFE860D0, 0xFFFFD0F0,
-                    0x20FFFFFF);
-            plain.emit(new Matrix4f().translate(0, -1 / 16f, 0), age, collect(faces, cx, cy, scale));
-        } else {
-            style.emit(new Matrix4f().translate(0, -1 / 16f, 0), age, collect(faces, cx, cy, scale));
-        }
-        faces.sort(Comparator.comparingDouble((Face f) -> f.depth()).reversed());
-        for (Face f : faces) quad(ctx, f);
+        int s = Math.max(1, Math.min(3, (int) MinecraftClient.getInstance().getWindow().getScaleFactor()));
+        String name = style == null ? "vanilla" : style.id();
+        String key = (hover ? "crystal-hover:" : "crystal:" + name + ":") + w * s + "x" + h * s;
+        long version = hover ? (System.currentTimeMillis() % 3_600_000L) / 33 * 31 + name.hashCode() : 0;
+        float time = hover ? age : 25f;
+        Tex.draw(ctx, key, version, x1, y1, w, h, w * s, h * s, () -> picture(w * s, h * s, style, time).pixels);
     }
 
-    private static CosmeticMath.Sink collect(List<Face> faces, float cx, float cy, float scale) {
-        float[] p = new float[12];
+    static Raster picture(int w, int h, CrystalStyle style, float age) {
+        Raster r = new Raster(w * 2, h * 2);
+        float scale = Math.min(w * 2 / 34f, h * 2 / 40f);
+        float cx = w, cy = h - 3 * scale;
+        // Obsidian-Sockel
+        CosmeticMath.part(new Matrix4f().translate(0, 14 / 16f, 0).rotateY(0.78f),
+                new Cosmetic.Part(-6, -4, -6, 6, 5, 6, 0xFF2E2048, 0, 0, 0, 0, 0, 0), collect(r, cx, cy, scale));
+        CrystalStyle shown = style != null ? style
+                // Vanilla: angedeuteter Original-Kristall
+                : new CrystalStyle("", "", CrystalStyle.Frame.THICK, 0xFFD8D8E8, 0xFFE860D0, 0xFFFFD0F0, 0x20FFFFFF);
+        shown.emit(new Matrix4f().translate(0, -1 / 16f, 0), age, collect(r, cx, cy, scale));
+        r.finish();
+        r.outline(2);
+        return r.half();
+    }
+
+    private static CosmeticMath.Sink collect(Raster r, float cx, float cy, float scale) {
+        float[][] p = new float[4][];
         int[] n = {0};
         return (x, y, z, color) -> {
             int i = n[0]++ % 4;
             float px = x * 16, py = y * 16, pz = z * 16;
             // leicht von oben gesehen
-            p[i * 3] = cx + px * scale;
-            p[i * 3 + 1] = cy + (py - pz * 0.3f) * scale;
-            p[i * 3 + 2] = pz + py * 0.3f;
-            if (i == 3) {
-                faces.add(new Face((p[2] + p[5] + p[8] + p[11]) / 4, p.clone(), color));
-            }
+            p[i] = new float[]{cx + px * scale, cy + (py - pz * 0.3f) * scale, (pz + py * 0.3f) * scale};
+            if (i == 3) r.quad(p[0], p[1], p[3], color);
         };
-    }
-
-    private static void quad(DrawContext ctx, Face f) {
-        float[] p = f.p();
-        float ax = (p[3] - p[0]) / 64, ay = (p[4] - p[1]) / 64;
-        float bx = (p[9] - p[0]) / 64, by = (p[10] - p[1]) / 64;
-        float det = ax * by - ay * bx;
-        if (Math.abs(det) < 1e-5f) return;
-        if (det < 0) {
-            // Minecraft zeichnet gespiegelte Flächen nicht: Achsen tauschen
-            float tx = ax, ty = ay;
-            ax = bx;
-            ay = by;
-            bx = tx;
-            by = ty;
-        }
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().mul(new Matrix3x2f(ax, ay, bx, by, p[0], p[1]));
-        ctx.fill(0, 0, 64, 64, f.color());
-        ctx.getMatrices().popMatrix();
     }
 
     public static void sky(DrawContext ctx, int x1, int y1, int x2, int y2, SkyStyle style) {
