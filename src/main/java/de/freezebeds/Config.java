@@ -26,6 +26,11 @@ public class Config {
     public int hitColor = 0xFF0000;
     /** 0 = leicht, 1 = mittel, 2 = stark */
     public int hitStrength = 1;
+    public boolean slamClicker = false;
+    /** Ticks zwischen den beiden Schlägen (20 Ticks = 1 Sekunde). */
+    public int slamDelay = 3;
+    /** Server, auf denen der Slam-Clicker laufen darf. */
+    public List<String> slamServers = new ArrayList<>();
     public boolean showSpotify = false;
     public boolean toggleSprint = false;
     public boolean keystrokes = false;
@@ -58,6 +63,7 @@ public class Config {
                 if (c != null) {
                     if (c.cosmetics == null) c.cosmetics = new HashMap<>();
                     if (c.relayUrl == null) c.relayUrl = "";
+                    if (c.slamServers == null) c.slamServers = new ArrayList<>();
                     if (c.outfits == null) c.outfits = new ArrayList<>();
                     // Teile, die es nicht mehr gibt (z. B. Boots), ablegen
                     c.cosmetics.values().removeIf(id -> Cosmetic.byId(id) == null);

@@ -17,10 +17,11 @@ import net.minecraft.world.World;
 
 /**
  * Zeigt das Ergebnis eines eigenen Klicks sofort an, statt auf den Server zu warten.
- * Es wird nichts automatisch geklickt und kein zusätzliches Paket geschickt.
+ * Die Optimizer klicken nichts automatisch (der Slam-Clicker ist getrennt davon).
  */
 public final class PvpOptimizer {
     public static void onAttack(PlayerEntity player, Entity target) {
+        SlamClicker.onAttack(target);
         if (!FreezeBeds.config.crystalOptimizer || !(target instanceof EndCrystalEntity)) return;
         // Mit Schwäche zählt der Schlag vielleicht nicht, dann lieber auf den Server warten
         if (player.isSpectator() || player.hasStatusEffect(StatusEffects.WEAKNESS)) return;
