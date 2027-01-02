@@ -1,0 +1,35 @@
+# Freeze Nick
+# Wer darf nicken? OPs immer. Andere: Berechtigung "freezenick.use" geben.
+
+# Ränge: "prefix" steht vor dem Namen, "farbe" färbt den Namen über dem Kopf.
+# Format: MiniMessage, z.B. <aqua>, <gold>, <bold>
+raenge:
+  default:
+    anzeige: "Default"
+    prefix: ""
+    farbe: gray
+  freezeplus:
+    anzeige: "Freeze+"
+    prefix: "<aqua><bold>FREEZE+</bold></aqua> "
+    farbe: aqua
+  media:
+    anzeige: "Media"
+    prefix: "<light_purple><bold>MEDIA</bold></light_purple> "
+    farbe: light_purple
+  famous:
+    anzeige: "Famous"
+    prefix: "<gold><bold>FAMOUS</bold></gold> "
+    farbe: gold
+  helper:
+    anzeige: "Helper"
+    prefix: "<green><bold>HELPER</bold></green> "
+    farbe: green
+
+# Aus diesen Rängen wählt /nick zufällig.
+zufalls-raenge: [default, freezeplus, media, famous, helper]
+
+# Kann man den Rang im Menü selbst aussuchen?
+rang-im-menue-waehlbar: true
+
+# Von diesen Minecraft-Accounts wird ein zufälliger Skin geliehen.
+skins: [Steve, Alex, Max, Leon, Luca, Noah, Finn, Emma, Mia, Felix]

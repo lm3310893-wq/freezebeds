@@ -1,0 +1,18 @@
+name: FreezeNick
+version: 1.0.0
+main: de.freezenick.FreezeNick
+api-version: '1.21'
+author: Asax
+description: Nick-System für das Team (Name, Skin, Rang)
+commands:
+  nick:
+    description: Nicke dich oder öffne das Freeze-Nick-Menü
+    usage: "/nick [menu|reset|liste]"
+    aliases: [freezenick]
+  unnick:
+    description: Nick entfernen
+    usage: "/unnick"
+permissions:
+  freezenick.use:
+    description: Darf /nick benutzen
+    default: op
