@@ -12,7 +12,7 @@
 
 ## Installieren
 1. Fabric Loader für 1.21.11 installieren (fabricmc.net).
-2. Fabric API (1.21.11) und `freezetweaks-2.1.0+mc1.21.11.jar` in `.minecraft/mods` legen.
+2. Fabric API (1.21.11) und `freezetweaks-2.2.0+mc1.21.11.jar` in `.minecraft/mods` legen.
 
 ## Benutzen
 - **Rechte Umschalttaste**: Menü (änderbar im Menü unter „Einstellungen“ oder in der Steuerung)

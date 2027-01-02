@@ -64,6 +64,7 @@ public class FreezeMenuScreen extends Screen {
     private boolean waitingForKey;
     private boolean hitSettings;
     private boolean slamSettings;
+    private boolean maceSettings;
     private int px, py, pw, ph;
     private int scroll, maxScroll;
     private final long opened = System.currentTimeMillis();
@@ -154,7 +155,7 @@ public class FreezeMenuScreen extends Screen {
             y += gap;
         }
         if (y + 10 < py + ph - 6) {
-            ctx.drawCenteredTextWithShadow(textRenderer, "v2.1.0 · Asax", px + 54, py + ph - 17, 0xFF55627A);
+            ctx.drawCenteredTextWithShadow(textRenderer, "v2.2.0 · Asax", px + 54, py + ph - 17, 0xFF55627A);
         }
 
         int x = px + 108;
@@ -184,7 +185,7 @@ public class FreezeMenuScreen extends Screen {
         return switch (t) {
             case MODULES -> count(c.fpsOptimizer, c.showFps, c.showCoords, c.showPing, c.showTps, c.snowDesign) + "/6 an";
             case PVP -> count(c.hitColorEnabled, c.toggleSprint, c.anchorOptimizer, c.crystalOptimizer, c.keystrokes,
-                    c.armorHud, c.totemCounter, c.lowFire, c.slamClicker) + "/9 an";
+                    c.armorHud, c.totemCounter, c.lowFire, c.slamClicker, c.maceSwitch) + "/10 an";
             case CRYSTALS -> CrystalStyle.ALL.size() + " Designs";
             case SKIES -> SkyStyle.ALL.size() + " Himmel";
             default -> "";
@@ -215,6 +216,7 @@ public class FreezeMenuScreen extends Screen {
             waitingForKey = false;
             hitSettings = false;
             slamSettings = false;
+            maceSettings = false;
         }, null));
     }
 
@@ -233,6 +235,7 @@ public class FreezeMenuScreen extends Screen {
             case PVP -> {
                 if (hitSettings) hitSettings(ctx, mouseX, mouseY, x, top, w);
                 else if (slamSettings) slamSettings(ctx, mouseX, mouseY, x, top, w);
+                else if (maceSettings) maceSettings(ctx, mouseX, mouseY, x, top, w);
                 else {
                     int cw = (w - 4) / 2;
                     int right = x + cw + 4;
@@ -252,9 +255,12 @@ public class FreezeMenuScreen extends Screen {
                             () -> c.totemCounter, v -> c.totemCounter = v, null);
                     card(ctx, mouseX, mouseY, right, top + 120, cw, "Low Fire", "Feuer tiefer",
                             () -> c.lowFire, v -> c.lowFire = v, null);
-                    card(ctx, mouseX, mouseY, x, top + 160, w, "Slam-Clicker",
-                            c.slamClicker && !SlamClicker.allowedHere() ? "Hier nicht erlaubt · Rechtsklick" : "1 Klick = 2 Hits",
+                    card(ctx, mouseX, mouseY, x, top + 160, cw, "Slam-Clicker",
+                            c.slamClicker && !SlamClicker.allowedHere() ? "Nicht erlaubt" : "1 Klick = 2 Hits",
                             () -> c.slamClicker, v -> c.slamClicker = v, () -> slamSettings = true);
+                    card(ctx, mouseX, mouseY, right, top + 160, cw, "Mace-Switch",
+                            c.maceSwitch && !SlamClicker.allowedHere() ? "Nicht erlaubt" : "Zur Mace",
+                            () -> c.maceSwitch, v -> c.maceSwitch = v, () -> maceSettings = true);
                 }
             }
             case COSMETICS -> {
@@ -293,7 +299,7 @@ public class FreezeMenuScreen extends Screen {
                 ctx.getMatrices().scale(2f, 2f);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Asax", 0, 0, 0xFFFFD54F);
                 ctx.getMatrices().popMatrix();
-                ctx.drawCenteredTextWithShadow(textRenderer, "Version 2.1.0 für 1.21.11", mid, top + 76, WHITE);
+                ctx.drawCenteredTextWithShadow(textRenderer, "Version 2.2.0 für 1.21.11", mid, top + 76, WHITE);
                 ctx.drawCenteredTextWithShadow(textRenderer, "Cosmetics sind gratis.", mid, top + 90, GREY);
             }
         }
@@ -320,23 +326,62 @@ public class FreezeMenuScreen extends Screen {
             });
         }
 
+        serverSection(ctx, mouseX, mouseY, x, top + 66, w);
+    }
+
+    private void maceSettings(DrawContext ctx, int mouseX, int mouseY, int x, int top, int w) {
+        Config c = FreezeBeds.config;
+        pill(ctx, mouseX, mouseY, x, top, 54, 17, "Zurück", false, () -> maceSettings = false);
+        pill(ctx, mouseX, mouseY, x + 58, top, w - 58, 17, c.maceSwitch ? "Mace-Switch: AN" : "Mace-Switch: AUS",
+                c.maceSwitch, () -> {
+                    c.maceSwitch = !c.maceSwitch;
+                    c.save();
+                });
+
+        int half = w / 2;
+        pill(ctx, mouseX, mouseY, x, top + 23, half - 3, 17, c.maceFromSword ? "Vom Schwert ✔" : "Vom Schwert ✘",
+                c.maceFromSword, () -> {
+                    c.maceFromSword = !c.maceFromSword;
+                    c.save();
+                });
+        pill(ctx, mouseX, mouseY, x + half, top + 23, half - 3, 17, c.maceFromAxe ? "Von der Axt ✔" : "Von der Axt ✘",
+                c.maceFromAxe, () -> {
+                    c.maceFromAxe = !c.maceFromAxe;
+                    c.save();
+                });
+
+        int[] delays = {0, 2, 4};
+        String[] labels = {"Sofort", "0,1 s", "0,2 s"};
+        for (int i = 0; i < delays.length; i++) {
+            int ticks = delays[i];
+            pill(ctx, mouseX, mouseY, x + i * (w / 3), top + 44, w / 3 - 3, 17, labels[i], c.maceDelay == ticks, () -> {
+                c.maceDelay = ticks;
+                c.save();
+            });
+        }
+        serverSection(ctx, mouseX, mouseY, x, top + 70, w);
+    }
+
+    /** Gemeinsame Server-Freigabe für Slam-Clicker und Mace-Switch. */
+    private void serverSection(DrawContext ctx, int mouseX, int mouseY, int x, int y, int w) {
+        Config c = FreezeBeds.config;
         String server = SlamClicker.server();
-        ctx.drawTextWithShadow(textRenderer, "Nur auf Servern, die du erlaubst:", x + 2, top + 66, WHITE);
+        ctx.drawTextWithShadow(textRenderer, "Nur auf Servern, die du erlaubst:", x + 2, y, WHITE);
         if (server.isEmpty()) {
-            ctx.drawTextWithShadow(textRenderer, "Einzelspieler geht immer. Für einen Server:", x + 2, top + 80, GREY);
-            ctx.drawTextWithShadow(textRenderer, "erst joinen, dann hier erlauben.", x + 2, top + 91, GREY);
+            ctx.drawTextWithShadow(textRenderer, "Einzelspieler geht immer. Für einen Server:", x + 2, y + 14, GREY);
+            ctx.drawTextWithShadow(textRenderer, "erst joinen, dann hier erlauben.", x + 2, y + 25, GREY);
         } else {
             boolean allowed = c.slamServers.contains(server);
-            ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(server, w - 4), x + 2, top + 78,
+            ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(server, w - 4), x + 2, y + 12,
                     allowed ? 0xFF7CFF9A : 0xFFFF9C7A);
-            pill(ctx, mouseX, mouseY, x, top + 90, w, 18,
+            pill(ctx, mouseX, mouseY, x, y + 24, w, 18,
                     allowed ? "Erlaubt ✔ (klicken zum Entfernen)" : "Diesen Server erlauben", allowed, () -> {
                         if (!c.slamServers.remove(server)) c.slamServers.add(server);
                         c.save();
                     });
         }
-        ctx.drawTextWithShadow(textRenderer, "Auf vielen Servern gibt das einen Bann.", x + 2, top + 118, 0xFFFF9C7A);
-        ctx.drawTextWithShadow(textRenderer, "Prüf vorher die Regeln.", x + 2, top + 130, 0xFFFF9C7A);
+        ctx.drawTextWithShadow(textRenderer, "Auf vielen Servern gibt das einen Bann.", x + 2, y + 52, 0xFFFF9C7A);
+        ctx.drawTextWithShadow(textRenderer, "Prüf vorher die Regeln.", x + 2, y + 64, 0xFFFF9C7A);
     }
 
     private void hitSettings(DrawContext ctx, int mouseX, int mouseY, int x, int top, int w) {

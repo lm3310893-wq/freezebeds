@@ -26,6 +26,11 @@ public class Config {
     public int hitColor = 0xFF0000;
     /** 0 = leicht, 1 = mittel, 2 = stark */
     public int hitStrength = 1;
+    public boolean maceSwitch = false;
+    public boolean maceFromSword = true;
+    public boolean maceFromAxe = true;
+    /** Ticks bis zum Wechsel zur Mace (0 = sofort). */
+    public int maceDelay = 0;
     public boolean slamClicker = false;
     /** Ticks zwischen den beiden Schlägen (20 Ticks = 1 Sekunde). */
     public int slamDelay = 3;

@@ -21,6 +21,7 @@ import net.minecraft.world.World;
  */
 public final class PvpOptimizer {
     public static void onAttack(PlayerEntity player, Entity target) {
+        MaceSwitch.onAttack(player, target);
         SlamClicker.onAttack(target);
         if (!FreezeBeds.config.crystalOptimizer || !(target instanceof EndCrystalEntity)) return;
         // Mit Schwäche zählt der Schlag vielleicht nicht, dann lieber auf den Server warten
