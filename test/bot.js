@@ -9,7 +9,8 @@ const check = (ok, what) => { console.log((ok ? 'OK   ' : 'FAIL ') + what); if (
 function join (username) {
   return new Promise((resolve, reject) => {
     const bot = mineflayer.createBot({ host: '127.0.0.1', port: 25565, username, version: '1.21.11' })
-    bot.log = []; bot.skins = {}
+    bot.log = []; bot.skins = {}; bot.chat_ = []
+    bot._client.on('player_chat', p => bot.chat_.push(JSON.stringify(p, (k, v) => (k === 'signature' || k === 'previousMessages' || typeof v === 'bigint') ? undefined : v)))
     bot.on('messagestr', m => bot.log.push(m))
     bot._client.on('player_info', packet => {
       for (const e of packet.data) if (e.player) bot.skins[e.player.name] = (e.player.properties || []).some(p => p.name === 'textures')
@@ -37,8 +38,9 @@ async function main () {
   check(!!viewer.teamMap[nick], 'Name über dem Kopf hat ein Rang-Team')
 
   team.chat('hallo zusammen'); await sleep(2000)
-  const line = viewer.log.find(m => m.includes('hallo zusammen')) || ''
-  check(line.includes(nick) && !line.includes('Tester'), 'Chat zeigt Nick: ' + line)
+  const line = viewer.chat_.find(m => m.includes('hallo zusammen')) || ''
+  console.log('PAKET', line)
+  check(line.includes(nick) && !line.includes('Tester'), 'Chat zeigt Nick')
 
   let title = ''
   team.once('windowOpen', w => { title = JSON.stringify(w.title) })
